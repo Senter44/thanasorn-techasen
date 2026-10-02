@@ -58,7 +58,19 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=4/);
+  assert.match(html, /three-garden\.css\?v=5/);
+});
+test('garden has a five-topic menu in its right-side open space', () => {
+  const menu = html.match(/<nav class="garden-menu" aria-label="Portfolio destinations">([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(menu, 'the garden needs its own visible menu');
+  const buttons = [...menu.matchAll(/<button type="button" data-open="([^"]+)">([\s\S]*?)<\/button>/g)];
+  assert.deepEqual(buttons.map(([, place]) => place), ['projects', 'experience', 'about', 'toolkit', 'contact']);
+  for (const [index, title] of ['Selected work', 'My journey', 'A little about me', 'Skills & CV', 'Let’s connect'].entries()) {
+    assert.match(buttons[index][2], new RegExp(`<strong>${title}</strong>`));
+  }
+  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
+  assert.match(css, /\.garden-menu\s*\{[^}]*position:\s*absolute;[^}]*right:/s);
+  assert.match(css, /@media\s*\(max-width:\s*900px\)/);
 });
 test('the complete Three.js import graph is vendored locally',()=>{
   const root=new URL('../dist/',import.meta.url);
