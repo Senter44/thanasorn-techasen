@@ -50,7 +50,7 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=16/);
+  assert.match(html, /three-garden\.css\?v=17/);
 });
 test('five destinations remain available outside the garden', () => {
   const menu = html.match(/<nav id="destinations"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
@@ -67,12 +67,20 @@ test('reference artwork is available as local image assets', () => {
   }
 });
 test('reset and motion are always-available independent stone buttons', () => {
-  assert.match(html, /<div id="garden-actions"[^>]*role="group"[^>]*aria-labelledby="controls-label">/);
+  assert.match(html, /<div id="garden-actions"[^>]*role="group"[^>]*aria-label="Controls">/);
   assert.doesNotMatch(html, /id="garden-actions"[^>]*hidden/);
   assert.match(html, /<button id="reset-view"[^>]*class="control-stone"[^>]*>/);
   assert.match(html, /<button id="garden-motion"[^>]*class="control-stone"[^>]*aria-pressed="false"/);
   assert.doesNotMatch(html, /id="garden-controls-toggle"/);
 });
+test('the four-stone stack has two decorative base stones and no visible controls caption', () => {
+  const stack = html.match(/<div id="garden-actions"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(stack);
+  assert.equal([...stack.matchAll(/<button /g)].length, 2);
+  assert.equal([...stack.matchAll(/<span class="foundation-stone [^"]+" aria-hidden="true">/g)].length, 2);
+  assert.doesNotMatch(stack, /control-caption|controls-label|>Controls</);
+});
+
 test('Yin–Yang portfolio trigger controls a vertical list of all five topics', () => {
   assert.match(html, /id="garden-menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="garden-menu"/);
   assert.match(html, /id="garden-menu-toggle"[^>]*>[\s\S]*?<img class="yin-yang"[^>]*alt=""[^>]*aria-hidden="true">[\s\S]*?<span class="navigation-caption">Explore portfolio<\/span>/);
