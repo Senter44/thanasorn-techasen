@@ -83,7 +83,7 @@ test('the four-stone stack has two decorative base stones and no visible control
 
 test('the stone stack is compact with smaller decorative stones and usable button targets', () => {
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  const rule = selector => css.split(selector + '{')[1]?.split('}')[0] ?? '';
+  const rule = selector => css.split(/\r?\n/).find(line => line.startsWith(selector + '{'))?.split('{')[1]?.split('}')[0] ?? '';
   const pixels = (selector, property) => Number(rule(selector).match(new RegExp(property + ':(\\d+)px'))?.[1]);
   const topWidth = pixels('.scene-controls .control-stone', 'width');
   const secondWidth = pixels('.scene-controls #garden-motion', 'width');
