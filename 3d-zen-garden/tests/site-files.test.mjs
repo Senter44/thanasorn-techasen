@@ -119,6 +119,12 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(html, /main\.js\?v=three-19/);
 });
 
+test('paused rendering retains its drawing buffer between frames', () => {
+  const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
+  const rendererOptions = scene.match(/new THREE\.WebGLRenderer\(\{([^}]+)\}\)/)?.[1];
+  assert.ok(rendererOptions?.includes('preserveDrawingBuffer:true'), 'Paused controls need a retained frame, not a cleared transparent buffer');
+});
+
 test('high-detail preview keeps its photographic stone maps local and web-sized', () => {
   for (const name of ['rock_01_diff_1k.jpg', 'rock_01_nor_gl_1k.jpg', 'mossy_rock_diff_1k.jpg', 'mossy_rock_nor_gl_1k.jpg']) {
     const path = new URL(`../dist/assets/materials/${name}`, import.meta.url);
