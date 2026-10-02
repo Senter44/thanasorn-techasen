@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23111c20'/%3E%3Cpath d='M9 12h22M20 12v19' stroke='%23c6daac' stroke-width='4'/%3E%3C/svg%3E">
   <script src="./theme-init.js?v=1"></script>
   <script src="./language-init.js?v=1"></script>
-  <link rel="stylesheet" href="./garden.css?v=2"><link rel="stylesheet" href="./three-garden.css?v=16"><link rel="stylesheet" href="./theme.css?v=1"><link rel="stylesheet" href="./language.css?v=7">
+  <link rel="stylesheet" href="./garden.css?v=2"><link rel="stylesheet" href="./three-garden.css?v=17"><link rel="stylesheet" href="./theme.css?v=1"><link rel="stylesheet" href="./language.css?v=7">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
   <script type="module" src="./main.js?v=three-19"></script>
 </head>
@@ -38,10 +38,11 @@
       </div>
       <div class="scene-controls">
         <span class="scene-hint">Drag to look around · Scroll to zoom</span>
-        <div id="garden-actions" class="control-stones" role="group" aria-labelledby="controls-label">
+        <div id="garden-actions" class="control-stones" role="group" aria-label="Controls">
           <button id="reset-view" class="control-stone" type="button"><span class="control-stone-art" aria-hidden="true"></span><span>Reset view</span></button>
           <button id="garden-motion" class="control-stone" type="button" aria-pressed="false"><span class="control-stone-art" aria-hidden="true"></span><span id="garden-motion-label">Pause motion</span></button>
-          <span id="controls-label" class="control-caption">Controls</span>
+          <span class="foundation-stone foundation-stone-middle" aria-hidden="true"><span class="control-stone-art"></span></span>
+          <span class="foundation-stone foundation-stone-base" aria-hidden="true"><span class="control-stone-art"></span></span>
         </div>
       </div>
     </section>
