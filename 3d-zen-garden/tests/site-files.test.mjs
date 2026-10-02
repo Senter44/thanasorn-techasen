@@ -27,29 +27,21 @@ test('light and dark modes are available without changing the 3D scene', () => {
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
   assert.match(main, /theme-state\.mjs/);
 });
-test('language selector lists English and Thai and can grow with more options', () => {
+test('language dropdown offers English and Thai with an accessible label', () => {
   assert.match(html, /<label[^>]*for="language-select"/);
-  assert.match(html, /<select id="language-select"[^>]*>/);
+  assert.match(html, /<select id="language-select"/);
   assert.match(html, /<option value="en"[^>]*>English<\/option>/);
   assert.match(html, /<option value="th"[^>]*>ไทย<\/option>/);
   assert.match(html, /src="\.\/language-init\.js\?v=1"/);
-  assert.match(html, /href="\.\/language\.css\?v=4"/);
+  assert.match(html, /href="\.\/language\.css\?v=7"/);
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
   assert.match(main, /i18n\.mjs\?v=2/);
-  assert.match(main, /languageSelect\.addEventListener\('change'/);
+  assert.match(main, /applyLanguage\(languageSelect\.value\)/);
 });
-test('language selector reads as a dropdown, not a two-state switch', () => {
-  const css = readFileSync(new URL('../dist/language.css', import.meta.url), 'utf8');
-  assert.match(html, /class="language-field"/);
-  assert.match(html, /class="language-chevron" aria-hidden="true"/);
-  assert.match(css, /\.language-field select\s*\{[^}]*appearance:\s*none/s);
-  assert.doesNotMatch(css, /\.language-switch\s*\{[^}]*border-radius:\s*30px/s);
-});
-test('language dropdown sits above the portfolio view control', () => {
-  const css = readFileSync(new URL('../dist/language.css', import.meta.url), 'utf8');
+test('language choices remain outside the 3D garden and before view controls', () => {
   assert.ok(html.indexOf('class="language-switch"') < html.indexOf('class="view-switch"'));
-  assert.match(css, /\.heading-controls\s*\{[^}]*flex-direction:\s*column/s);
-  assert.match(css, /\.heading-controls\s*\{[^}]*align-items:\s*stretch/s);
+  assert.ok(html.indexOf('id="language-select"') < html.indexOf('class="garden-layout"'));
+  assert.doesNotMatch(html, /class="language-stone/);
 });
 test('garden text labels appear only for hover or keyboard focus', () => {
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
@@ -58,53 +50,39 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=13/);
+  assert.match(html, /three-garden\.css\?v=16/);
 });
-test('garden has five individually selectable stones', () => {
-  const menu = html.match(/<nav id="garden-menu" class="stone-stack" aria-label="Portfolio destinations">([\s\S]*?)<\/nav>/)?.[1];
-  assert.ok(menu, 'the stone menu should always be available');
-  const buttons = [...menu.matchAll(/<button type="button" class="stone stone-0[1-5]" data-open="([^"]+)" aria-label="[^"]+">([\s\S]*?)<\/button>/g)];
+test('five destinations remain available outside the garden', () => {
+  const menu = html.match(/<nav id="destinations"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(menu);
+  const buttons = [...menu.matchAll(/<button data-open="([^"]+)">/g)];
   assert.deepEqual(buttons.map(([, place]) => place), ['projects', 'experience', 'about', 'toolkit', 'contact']);
-  for (const [index, title] of ['Selected work', 'My journey', 'A little about me', 'Skills & CV', 'Let’s connect'].entries()) {
-    assert.match(buttons[index][2], new RegExp(`<span class="stone-label">${title}</span>`));
-  }
-  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(html, /id="garden-nav-toggle"/);
-  assert.match(html, /<span class="stack-caption">Explore portfolio<\/span>/);
-  assert.match(css, /\.stone-label\s*\{[^}]*opacity:0/s);
-  assert.match(css, /\.stone:hover \.stone-label/);
-  assert.match(css, /\.stone:focus-visible \.stone-label/);
 });
 test('reference artwork is available as local image assets', () => {
+  const sceneCss = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
   for (const asset of ['stone-stack-reference.png', 'yin-yang-reference.png']) {
-    assert.ok(html.includes(`src="./assets/${asset}"`));
+    assert.ok((html + sceneCss).includes('./assets/' + asset));
     const bytes = readFileSync(new URL(`../dist/assets/${asset}`, import.meta.url));
     assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
   }
 });
-test('reset and motion controls share one expandable bottom-right button', () => {
-  const controls = html.match(/<div id="garden-actions"[^>]*hidden>([\s\S]*?)<\/div>/)?.[1];
-  assert.ok(controls);
-  assert.match(controls, /id="reset-view"/);
-  assert.match(controls, /id="garden-motion"/);
-  assert.match(html, /<button id="garden-controls-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="garden-actions"/);
-  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(css, /\.garden-actions\s*\{[^}]*margin-left:auto/);
+test('reset and motion are always-available independent stone buttons', () => {
+  assert.match(html, /<div id="garden-actions"[^>]*role="group"[^>]*aria-labelledby="controls-label">/);
+  assert.doesNotMatch(html, /id="garden-actions"[^>]*hidden/);
+  assert.match(html, /<button id="reset-view"[^>]*class="control-stone"[^>]*>/);
+  assert.match(html, /<button id="garden-motion"[^>]*class="control-stone"[^>]*aria-pressed="false"/);
+  assert.doesNotMatch(html, /id="garden-controls-toggle"/);
 });
-test('control trigger is a Yin–Yang symbol with wording beneath', () => {
-  assert.match(html, /id="garden-controls-toggle"[^>]*>[\s\S]*?<img class="yin-yang"[^>]*alt=""[^>]*aria-hidden="true">[\s\S]*?<span class="control-caption">Controls<\/span>/);
-  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  const trigger = css.match(/\.scene-controls \.garden-actions>button\{([^}]*)\}/)?.[1];
-  assert.ok(trigger);
-  assert.match(trigger, /background:transparent/);
-  assert.match(trigger, /flex-direction:column/);
-  assert.match(css, /\.yin-yang\s*\{[^}]*width:/s);
+test('Yin–Yang portfolio trigger controls a vertical list of all five topics', () => {
+  assert.match(html, /id="garden-menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="garden-menu"/);
+  assert.match(html, /id="garden-menu-toggle"[^>]*>[\s\S]*?<img class="yin-yang"[^>]*alt=""[^>]*aria-hidden="true">[\s\S]*?<span class="navigation-caption">Explore portfolio<\/span>/);
+  const menu = html.match(/<nav id="garden-menu"[^>]*hidden>([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(menu);
+  assert.deepEqual([...menu.matchAll(/data-open="([^"]+)"/g)].map(([, place]) => place), ['projects', 'experience', 'about', 'toolkit', 'contact']);
 });
 test('flyout buttons work by hover, focus, click, and Escape', () => {
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
   for (const action of ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'click', 'Escape']) assert.match(main, new RegExp(action));
-  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(css, /\.garden-actions-panel\{[^}]*bottom:100%/);
 });
 test('the complete Three.js import graph is vendored locally',()=>{
   const root=new URL('../dist/',import.meta.url);
@@ -138,7 +116,7 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(scene, /tree-wind\.mjs\?v=4/);
   assert.match(scene, /Perimeter_Weathered_silver_brown_bark/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-16/);
+  assert.match(html, /main\.js\?v=three-19/);
 });
 
 test('high-detail preview keeps its photographic stone maps local and web-sized', () => {
