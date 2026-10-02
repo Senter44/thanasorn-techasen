@@ -7,7 +7,7 @@ Prepared with the built-in image editing tool on 2026-10-02 from the two referen
 - `dist/assets/yin-yang-reference.png` — transparent ink-brush control symbol.
 - `dist/assets/stone-stack-reference.png` — transparent five-stone photographic navigation artwork.
 
-The HTML supplies the accessible names and captions; no navigation text is baked into the images.
+Two individually clipped pebbles from the stone artwork now form the always-visible garden controls: Reset view on a charcoal stone and Pause/Play motion on a pale stone. CSS filters create their black-and-white treatment without replacing the photographic texture. The Yin–Yang at the garden's upper left opens the five portfolio topics. Language selection is restored to the English/Thai dropdown above the garden. The HTML supplies accessible names and captions; no interface text is baked into the images.
 
 ## Edit prompts
 
