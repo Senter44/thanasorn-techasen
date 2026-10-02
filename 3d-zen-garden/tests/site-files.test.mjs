@@ -35,7 +35,7 @@ test('language selector lists English and Thai and can grow with more options', 
   assert.match(html, /src="\.\/language-init\.js\?v=1"/);
   assert.match(html, /href="\.\/language\.css\?v=4"/);
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
-  assert.match(main, /i18n\.mjs/);
+  assert.match(main, /i18n\.mjs\?v=2/);
   assert.match(main, /languageSelect\.addEventListener\('change'/);
 });
 test('language selector reads as a dropdown, not a two-state switch', () => {
@@ -58,7 +58,7 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=7/);
+  assert.match(html, /three-garden\.css\?v=11/);
 });
 test('garden has a five-topic menu opened from one bottom-left button', () => {
   const menu = html.match(/<nav id="garden-menu" class="garden-menu" aria-label="Portfolio destinations" hidden>([\s\S]*?)<\/nav>/)?.[1];
@@ -88,9 +88,22 @@ test('reset and motion controls share one expandable bottom-right button', () =>
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
   assert.match(css, /\.garden-actions\s*\{[^}]*margin-left:auto/);
 });
+test('the two garden triggers are numbered wayfinding plaques, not recolored pills', () => {
+  assert.match(html, /id="garden-nav-toggle"[^>]*><span class="flyout-medallion" aria-hidden="true">05<\/span><span class="flyout-copy">/);
+  assert.match(html, /id="garden-controls-toggle"[^>]*><span class="flyout-medallion" aria-hidden="true">02<\/span><span class="flyout-copy">/);
+  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
+  const trigger = css.match(/\.scene-controls \.garden-flyout>button\{([^}]*)\}/)?.[1];
+  assert.ok(trigger);
+  assert.match(trigger, /background:linear-gradient\(/);
+  assert.match(trigger, /clip-path:polygon\(/);
+  assert.match(css, /\.flyout-medallion\{[^}]*border-radius:50%/);
+  assert.match(css, /\.flyout-copy strong\{[^}]*var\(--serif\)/);
+});
 test('flyout buttons work by hover, focus, click, and Escape', () => {
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
   for (const action of ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'click', 'Escape']) assert.match(main, new RegExp(action));
+  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
+  assert.match(css, /\.garden-menu,\.garden-actions-panel\{[^}]*bottom:100%/);
 });
 test('the complete Three.js import graph is vendored locally',()=>{
   const root=new URL('../dist/',import.meta.url);

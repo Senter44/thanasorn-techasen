@@ -1,4 +1,4 @@
-.garden-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;align-items:stretch;background:radial-gradient(ellipse at 48% 32%,#e1e8d8,#b9cbb5);border:1px solid #acc0a8;border-radius:3px;box-shadow:0 20px 46px #274a3029;overflow:hidden}
+.garden-layout{display:block;background:radial-gradient(ellipse at 48% 32%,#e1e8d8,#b9cbb5);border:1px solid #acc0a8;border-radius:3px;box-shadow:0 20px 46px #274a3029;overflow:hidden}
 .garden-map{aspect-ratio:auto;height:clamp(560px,80vh,760px);background:transparent;overflow:hidden;border:0;box-shadow:none;border-radius:0}
 #garden-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#garden-canvas:active{cursor:grabbing}.map-art{position:absolute;inset:0;opacity:.45;transition:opacity .35s}.scene-ready .map-art{opacity:0;pointer-events:none}.place{z-index:2;left:0;top:0;transition:opacity .15s}.scene-loading .place{visibility:hidden}.place-label{padding:7px 11px;box-shadow:0 5px 20px #20351820}.place-label strong{font-size:14px}.place-label small{font-size:11px}.map-pin{width:29px;height:29px;font-size:11px;box-shadow:0 0 0 4px #fff5;flex-shrink:0}.place.is-hovered .map-pin{background:#8a7742;transform:translateY(-3px)}
 #scene-status{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:16px 23px;background:#f7f3e9ee;border:1px solid #b6c4a7;border-radius:3px;color:#455c36;text-align:center;max-width:90%;width:max-content;z-index:3;font-size:14px}.scene-controls{position:absolute;bottom:16px;left:18px;right:18px;display:flex;align-items:center;gap:9px;z-index:3}.scene-controls>span{font-size:12px;color:#5a6950;margin-right:auto;padding:7px 12px;border-radius:20px;background:#f4f1e5d9}.scene-controls button{font-size:12px;padding:8px 13px;border:1px solid #b4bda4;background:#f7f4e8ef;border-radius:20px}.scene-controls button:hover{background:#e3eacf}.scene-failed #garden-canvas{visibility:hidden}.scene-failed .place{display:none}.scene-failed .map-art{opacity:.65}.scene-failed .scene-controls{display:none}.garden-heading h1{font-size:42px}.panel-link{background:none;width:100%;text-align:left;cursor:pointer}.site-footer{flex-wrap:wrap}.site-footer a{font-size:12px}
@@ -21,16 +21,36 @@
 @media(hover:none) and (min-width:701px){.place-label{opacity:1;visibility:visible}}
 @media(max-width:700px){.place{padding:0}.place:focus-visible .place-label{display:block}}
 
-/* Reserve a column for the index so it never covers the 3D diorama. */
-.garden-menu{position:static;align-self:start;display:grid;gap:2px;margin:22px 18px;padding:12px;border:1px solid #f8faedb8;border-radius:10px;background:#f8f8efdb;box-shadow:0 16px 36px #1a342b30;backdrop-filter:blur(12px);color:#263d31}
-.garden-menu-heading{padding:3px 8px 9px;color:#61745f;font-size:10px;font-weight:600;letter-spacing:.13em;text-transform:uppercase}
-.garden-menu button{display:grid;grid-template-columns:26px minmax(0,1fr) 12px;align-items:center;gap:8px;width:100%;min-height:58px;padding:7px 8px;border-radius:6px;border-top:1px solid #d6ddce;background:transparent;text-align:left;color:inherit;transition:background .2s,transform .2s}
-.garden-menu button:hover,.garden-menu button:focus-visible{background:#e3ecd9;transform:translateX(-2px)}
+/* The two controls rest at the garden's corners and reveal their choices upward. */
+.scene-controls{align-items:flex-end}
+.scene-controls>.scene-hint{margin:0 auto}
+.garden-flyout{position:relative;z-index:5}
+.garden-navigation{margin-right:auto}
+.garden-actions{margin-left:auto}
+.scene-controls .garden-flyout>button{display:grid;grid-template-columns:36px minmax(0,1fr) 12px;align-items:center;gap:10px;width:228px;min-height:66px;padding:9px 17px 9px 10px;border:1px solid #a8b9a0;border-radius:2px;background:linear-gradient(150deg,#f5f3e6f7,#dae4d2f2);clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%);box-shadow:0 8px 20px #1731294f;color:#263d31;text-align:left;transition:transform .2s,background .2s}
+.scene-controls .garden-actions>button{width:190px}
+.flyout-medallion{display:grid;place-items:center;width:36px;height:36px;border:1px solid #e2e6d2;border-radius:50%;background:#314b3b;color:#f4efdb;box-shadow:0 0 0 3px #72906a40;font:600 11px/1 var(--sans)}
+.flyout-copy{display:grid;gap:1px;min-width:0}
+.flyout-copy small{color:#6b8066;font:600 9px/1.2 var(--sans);letter-spacing:.12em}
+.flyout-copy strong{color:#263d31;font:500 20px/1.05 var(--serif)}
+.flyout-chevron{align-self:center;color:#60745d;font:17px/1 var(--sans);transition:transform .2s}
+.scene-controls .garden-flyout>button:hover,.scene-controls .garden-flyout>button:focus-visible{transform:translateY(-2px);background:linear-gradient(150deg,#fffbed,#e0ebd7)}
+.scene-controls .garden-flyout>button[aria-expanded=true]{background:linear-gradient(150deg,#fffbed,#e0ebd7)}
+.scene-controls .garden-flyout>button[aria-expanded=true] .flyout-chevron{transform:rotate(180deg)}
+[data-theme='dark'] .scene-controls .garden-flyout>button{color:#263d31}
+html[lang='th'] .flyout-copy strong{font:500 14px/1.3 var(--sans)}
+html[lang='th'] .flyout-copy small{font-size:8px;letter-spacing:0}
+.garden-menu,.garden-actions-panel{position:absolute;bottom:100%;padding:10px;border:1px solid #b2c3a8;border-radius:6px;background:#f0f2e7f2;box-shadow:0 16px 36px #1a342b30;backdrop-filter:blur(12px);color:#263d31}
+.garden-menu{position:absolute;left:0;display:grid;gap:2px;width:234px}
+.scene-controls .garden-menu button{display:grid;grid-template-columns:26px minmax(0,1fr) 12px;align-items:center;gap:8px;width:100%;min-height:55px;padding:7px 8px;border:0;border-top:1px solid #d6ddce;border-radius:5px;background:transparent;text-align:left;color:inherit;box-shadow:none;transition:background .2s,transform .2s}
+.scene-controls .garden-menu button:hover,.scene-controls .garden-menu button:focus-visible{background:#e3ecd9;transform:translateX(2px)}
 .garden-menu-index{align-self:start;margin-top:4px;color:#7c8b70;font-size:11px;font-weight:600}
 .garden-menu-copy{display:grid;gap:1px;min-width:0}
 .garden-menu-copy strong{font:500 20px/1.05 var(--serif)}
 .garden-menu-copy small{color:#657463;font-size:10px;line-height:1.3}
 .garden-menu-arrow{align-self:center;color:#6d8568;font-size:14px}
 html[lang='th'] .garden-menu-copy strong{font:500 14px/1.4 var(--sans)}
-@media(max-width:900px){.garden-layout{grid-template-columns:1fr}.garden-menu{margin:12px;max-width:none}.garden-menu button{min-height:48px}}
-@media(max-width:520px){.garden-menu{margin:12px;padding:8px}.garden-menu-heading{padding:3px 8px 5px}.garden-menu button{min-height:44px}.garden-menu-copy strong{font-size:18px}html[lang='th'] .garden-menu-copy strong{font-size:13px}}
+.garden-actions-panel{right:0;display:grid;gap:5px;min-width:164px}
+.scene-controls .garden-actions-panel button{width:100%;padding:9px 11px;border:0;border-radius:5px;background:transparent;text-align:left;white-space:nowrap;box-shadow:none}
+.scene-controls .garden-actions-panel button:hover,.scene-controls .garden-actions-panel button:focus-visible{background:#e3ecd9}
+@media(max-width:520px){.scene-controls{left:10px;right:10px;justify-content:space-between}.garden-navigation{flex:0 1 54%;min-width:0}.garden-actions{flex:0 1 40%;min-width:0}.scene-controls .garden-flyout>button{grid-template-columns:30px minmax(0,1fr) 10px;gap:6px;width:100%;min-height:58px;padding:7px 9px}.flyout-medallion{width:30px;height:30px}.flyout-copy small{font-size:8px;letter-spacing:.06em}.flyout-copy strong{font-size:17px}html[lang='th'] .flyout-copy small{display:none}.garden-menu{width:min(234px,calc(100vw - 42px))}.garden-menu-copy strong{font-size:18px}html[lang='th'] .garden-menu-copy strong{font-size:13px}.garden-actions-panel{min-width:150px}}

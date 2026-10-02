@@ -1,6 +1,6 @@
 import {createState, navigate, setView, toggleMotion, shouldAnimate} from './garden-state.mjs';
 import {resolveTheme, toggleTheme, themeButtonLabel} from './theme-state.mjs?v=1';
-import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=1';
+import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=2';
 const $ = selector => document.querySelector(selector);
 const languageSelect = $('#language-select');
 let language = resolveLanguage(document.documentElement.lang, navigator.language);
@@ -66,6 +66,33 @@ const places = {
   toolkit: {title:'My toolkit.', location:'04 / THE PAVILION'},
   contact: {title:'Let’s connect.', location:'05 / BY THE POND'},
 };
+const flyouts = [...document.querySelectorAll('.garden-flyout')].map(root => {
+  const trigger = root.querySelector('button[aria-controls]');
+  const panel = document.getElementById(trigger.getAttribute('aria-controls'));
+  let pinned = false;
+  const setExpanded = expanded => {
+    panel.hidden = !expanded;
+    trigger.setAttribute('aria-expanded', String(expanded));
+  };
+  const close = () => { pinned = false; setExpanded(false); };
+  root.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') setExpanded(true); });
+  root.addEventListener('pointerleave', () => { if (!pinned) setExpanded(false); });
+  root.addEventListener('focusin', () => setExpanded(true));
+  root.addEventListener('focusout', event => {
+    if (!pinned && !root.contains(event.relatedTarget)) setExpanded(false);
+  });
+  trigger.addEventListener('click', () => { pinned = !pinned; setExpanded(pinned); });
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    close();
+    trigger.focus();
+    setExpanded(false);
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  document.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(); });
+  return {root, close, open: () => setExpanded(true)};
+});
 applyLanguage(language);
 languageSelect.addEventListener('change', () => {
   applyLanguage(languageSelect.value);
@@ -104,12 +131,14 @@ dialog.addEventListener('click', event => {
 dialog.addEventListener('close', () => {
   state = navigate(state, null);
   document.body.classList.remove('reading');
+  flyouts.find(flyout => flyout.root.contains(opener))?.open();
   opener?.focus({preventScroll:true});
   syncMotion();
 });
 for (const [id, view] of [['map-view','map'], ['list-view','list']]) {
   $(`#${id}`).addEventListener('click', () => {
     state = setView(state, view);
+    flyouts.forEach(flyout => flyout.close());
     $('#garden-layout').hidden = view !== 'map';
     $('#quick-view').hidden = view !== 'list';
     $('#map-view').setAttribute('aria-pressed', String(view === 'map'));
