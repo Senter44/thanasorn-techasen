@@ -110,7 +110,7 @@ dialog.addEventListener('close', () => {
 for (const [id, view] of [['map-view','map'], ['list-view','list']]) {
   $(`#${id}`).addEventListener('click', () => {
     state = setView(state, view);
-    $('#garden-map').hidden = view !== 'map';
+    $('#garden-layout').hidden = view !== 'map';
     $('#quick-view').hidden = view !== 'list';
     $('#map-view').setAttribute('aria-pressed', String(view === 'map'));
     $('#list-view').setAttribute('aria-pressed', String(view === 'list'));

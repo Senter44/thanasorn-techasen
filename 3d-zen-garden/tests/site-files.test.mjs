@@ -58,9 +58,9 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=5/);
+  assert.match(html, /three-garden\.css\?v=6/);
 });
-test('garden has a five-topic menu in its right-side open space', () => {
+test('garden has a five-topic menu beside the 3D scene', () => {
   const menu = html.match(/<nav class="garden-menu" aria-label="Portfolio destinations">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(menu, 'the garden needs its own visible menu');
   const buttons = [...menu.matchAll(/<button type="button" data-open="([^"]+)">([\s\S]*?)<\/button>/g)];
@@ -69,8 +69,15 @@ test('garden has a five-topic menu in its right-side open space', () => {
     assert.match(buttons[index][2], new RegExp(`<strong>${title}</strong>`));
   }
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(css, /\.garden-menu\s*\{[^}]*position:\s*absolute;[^}]*right:/s);
+  assert.match(html, /<div class="garden-layout" id="garden-layout">[\s\S]*?<\/section>\s*<nav class="garden-menu"/);
+  assert.match(css, /\.garden-layout\s*\{[^}]*display:grid;[^}]*grid-template-columns:/);
+  assert.match(css, /\.garden-menu\s*\{[^}]*position:static/);
   assert.match(css, /@media\s*\(max-width:\s*900px\)/);
+});
+test('garden menu remains a vertical list on narrow screens', () => {
+  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
+  assert.match(css, /@media\(max-width:900px\)\{\.garden-layout\{[^}]*grid-template-columns:1fr/);
+  assert.doesNotMatch(css, /\.garden-menu\{[^}]*overflow-x:auto/);
 });
 test('the complete Three.js import graph is vendored locally',()=>{
   const root=new URL('../dist/',import.meta.url);
@@ -104,7 +111,7 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(scene, /tree-wind\.mjs\?v=4/);
   assert.match(scene, /Perimeter_Weathered_silver_brown_bark/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-13/);
+  assert.match(html, /main\.js\?v=three-14/);
 });
 
 test('high-detail preview keeps its photographic stone maps local and web-sized', () => {
