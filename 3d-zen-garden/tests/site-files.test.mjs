@@ -60,24 +60,26 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /@media\s*\(hover:\s*none\)/);
   assert.match(html, /three-garden\.css\?v=11/);
 });
-test('garden has a five-topic menu opened from one bottom-left button', () => {
-  const menu = html.match(/<nav id="garden-menu" class="garden-menu" aria-label="Portfolio destinations" hidden>([\s\S]*?)<\/nav>/)?.[1];
-  assert.ok(menu, 'the garden needs its own expandable menu');
-  const buttons = [...menu.matchAll(/<button type="button" data-open="([^"]+)">([\s\S]*?)<\/button>/g)];
+test('garden has five individually selectable stones', () => {
+  const menu = html.match(/<nav id="garden-menu" class="stone-stack" aria-label="Portfolio destinations">([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(menu, 'the stone menu should always be available');
+  const buttons = [...menu.matchAll(/<button type="button" class="stone stone-0[1-5]" data-open="([^"]+)" aria-label="[^"]+">([\s\S]*?)<\/button>/g)];
   assert.deepEqual(buttons.map(([, place]) => place), ['projects', 'experience', 'about', 'toolkit', 'contact']);
   for (const [index, title] of ['Selected work', 'My journey', 'A little about me', 'Skills & CV', 'Let’s connect'].entries()) {
-    assert.match(buttons[index][2], new RegExp(`<strong>${title}</strong>`));
+    assert.match(buttons[index][2], new RegExp(`<span class="stone-label">${title}</span>`));
   }
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(html, /<button id="garden-nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="garden-menu"/);
-  assert.match(html, /<div class="garden-flyout garden-navigation">[\s\S]*?<nav id="garden-menu"/);
-  assert.match(css, /\.garden-navigation\s*\{[^}]*margin-right:auto/);
-  assert.match(css, /\.garden-menu\s*\{[^}]*position:absolute/);
+  assert.doesNotMatch(html, /id="garden-nav-toggle"/);
+  assert.match(html, /<span class="stack-caption">Explore portfolio<\/span>/);
+  assert.match(css, /\.stone-stack\s*\{[^}]*display:flex[^}]*flex-direction:column/s);
+  assert.match(css, /\.stone-label\s*\{[^}]*opacity:0/s);
+  assert.match(css, /\.stone:hover \.stone-label/);
+  assert.match(css, /\.stone:focus-visible \.stone-label/);
 });
-test('garden menu stays a vertical popup, not a horizontal strip', () => {
+test('stone stack has organic, overlapping stone shapes', () => {
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(css, /\.garden-menu\s*\{[^}]*display:grid/);
-  assert.doesNotMatch(css, /\.garden-menu\{[^}]*overflow-x:auto/);
+  assert.match(css, /\.scene-controls \.stone\s*\{[^}]*border-radius:/s);
+  assert.match(css, /\.stone\s*\+\s*\.stone\s*\{[^}]*margin-top:/s);
 });
 test('reset and motion controls share one expandable bottom-right button', () => {
   const controls = html.match(/<div id="garden-actions"[^>]*hidden>([\s\S]*?)<\/div>/)?.[1];
@@ -88,22 +90,20 @@ test('reset and motion controls share one expandable bottom-right button', () =>
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
   assert.match(css, /\.garden-actions\s*\{[^}]*margin-left:auto/);
 });
-test('the two garden triggers are numbered wayfinding plaques, not recolored pills', () => {
-  assert.match(html, /id="garden-nav-toggle"[^>]*><span class="flyout-medallion" aria-hidden="true">05<\/span><span class="flyout-copy">/);
-  assert.match(html, /id="garden-controls-toggle"[^>]*><span class="flyout-medallion" aria-hidden="true">02<\/span><span class="flyout-copy">/);
+test('control trigger is a Yin–Yang symbol with wording beneath', () => {
+  assert.match(html, /id="garden-controls-toggle"[^>]*>[\s\S]*?<svg class="yin-yang"[^>]*aria-hidden="true"[\s\S]*?<\/svg>[\s\S]*?<span class="control-caption">Controls<\/span>/);
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  const trigger = css.match(/\.scene-controls \.garden-flyout>button\{([^}]*)\}/)?.[1];
+  const trigger = css.match(/\.scene-controls \.garden-actions>button\{([^}]*)\}/)?.[1];
   assert.ok(trigger);
-  assert.match(trigger, /background:linear-gradient\(/);
-  assert.match(trigger, /clip-path:polygon\(/);
-  assert.match(css, /\.flyout-medallion\{[^}]*border-radius:50%/);
-  assert.match(css, /\.flyout-copy strong\{[^}]*var\(--serif\)/);
+  assert.match(trigger, /background:transparent/);
+  assert.match(trigger, /flex-direction:column/);
+  assert.match(css, /\.yin-yang\s*\{[^}]*width:/s);
 });
 test('flyout buttons work by hover, focus, click, and Escape', () => {
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
   for (const action of ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'click', 'Escape']) assert.match(main, new RegExp(action));
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(css, /\.garden-menu,\.garden-actions-panel\{[^}]*bottom:100%/);
+  assert.match(css, /\.garden-actions-panel\{[^}]*bottom:100%/);
 });
 test('the complete Three.js import graph is vendored locally',()=>{
   const root=new URL('../dist/',import.meta.url);
@@ -137,7 +137,7 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(scene, /tree-wind\.mjs\?v=4/);
   assert.match(scene, /Perimeter_Weathered_silver_brown_bark/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-15/);
+  assert.match(html, /main\.js\?v=three-16/);
 });
 
 test('high-detail preview keeps its photographic stone maps local and web-sized', () => {
