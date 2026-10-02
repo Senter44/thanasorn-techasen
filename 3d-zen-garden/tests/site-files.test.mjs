@@ -58,26 +58,39 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=6/);
+  assert.match(html, /three-garden\.css\?v=7/);
 });
-test('garden has a five-topic menu beside the 3D scene', () => {
-  const menu = html.match(/<nav class="garden-menu" aria-label="Portfolio destinations">([\s\S]*?)<\/nav>/)?.[1];
-  assert.ok(menu, 'the garden needs its own visible menu');
+test('garden has a five-topic menu opened from one bottom-left button', () => {
+  const menu = html.match(/<nav id="garden-menu" class="garden-menu" aria-label="Portfolio destinations" hidden>([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(menu, 'the garden needs its own expandable menu');
   const buttons = [...menu.matchAll(/<button type="button" data-open="([^"]+)">([\s\S]*?)<\/button>/g)];
   assert.deepEqual(buttons.map(([, place]) => place), ['projects', 'experience', 'about', 'toolkit', 'contact']);
   for (const [index, title] of ['Selected work', 'My journey', 'A little about me', 'Skills & CV', 'Let’s connect'].entries()) {
     assert.match(buttons[index][2], new RegExp(`<strong>${title}</strong>`));
   }
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(html, /<div class="garden-layout" id="garden-layout">[\s\S]*?<\/section>\s*<nav class="garden-menu"/);
-  assert.match(css, /\.garden-layout\s*\{[^}]*display:grid;[^}]*grid-template-columns:/);
-  assert.match(css, /\.garden-menu\s*\{[^}]*position:static/);
-  assert.match(css, /@media\s*\(max-width:\s*900px\)/);
+  assert.match(html, /<button id="garden-nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="garden-menu"/);
+  assert.match(html, /<div class="garden-flyout garden-navigation">[\s\S]*?<nav id="garden-menu"/);
+  assert.match(css, /\.garden-navigation\s*\{[^}]*margin-right:auto/);
+  assert.match(css, /\.garden-menu\s*\{[^}]*position:absolute/);
 });
-test('garden menu remains a vertical list on narrow screens', () => {
+test('garden menu stays a vertical popup, not a horizontal strip', () => {
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(css, /@media\(max-width:900px\)\{\.garden-layout\{[^}]*grid-template-columns:1fr/);
+  assert.match(css, /\.garden-menu\s*\{[^}]*display:grid/);
   assert.doesNotMatch(css, /\.garden-menu\{[^}]*overflow-x:auto/);
+});
+test('reset and motion controls share one expandable bottom-right button', () => {
+  const controls = html.match(/<div id="garden-actions"[^>]*hidden>([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(controls);
+  assert.match(controls, /id="reset-view"/);
+  assert.match(controls, /id="garden-motion"/);
+  assert.match(html, /<button id="garden-controls-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="garden-actions"/);
+  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
+  assert.match(css, /\.garden-actions\s*\{[^}]*margin-left:auto/);
+});
+test('flyout buttons work by hover, focus, click, and Escape', () => {
+  const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
+  for (const action of ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'click', 'Escape']) assert.match(main, new RegExp(action));
 });
 test('the complete Three.js import graph is vendored locally',()=>{
   const root=new URL('../dist/',import.meta.url);
@@ -111,7 +124,7 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(scene, /tree-wind\.mjs\?v=4/);
   assert.match(scene, /Perimeter_Weathered_silver_brown_bark/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-14/);
+  assert.match(html, /main\.js\?v=three-15/);
 });
 
 test('high-detail preview keeps its photographic stone maps local and web-sized', () => {
