@@ -58,7 +58,7 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=11/);
+  assert.match(html, /three-garden\.css\?v=13/);
 });
 test('garden has five individually selectable stones', () => {
   const menu = html.match(/<nav id="garden-menu" class="stone-stack" aria-label="Portfolio destinations">([\s\S]*?)<\/nav>/)?.[1];
@@ -71,15 +71,16 @@ test('garden has five individually selectable stones', () => {
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /id="garden-nav-toggle"/);
   assert.match(html, /<span class="stack-caption">Explore portfolio<\/span>/);
-  assert.match(css, /\.stone-stack\s*\{[^}]*display:flex[^}]*flex-direction:column/s);
   assert.match(css, /\.stone-label\s*\{[^}]*opacity:0/s);
   assert.match(css, /\.stone:hover \.stone-label/);
   assert.match(css, /\.stone:focus-visible \.stone-label/);
 });
-test('stone stack has organic, overlapping stone shapes', () => {
-  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(css, /\.scene-controls \.stone\s*\{[^}]*border-radius:/s);
-  assert.match(css, /\.stone\s*\+\s*\.stone\s*\{[^}]*margin-top:/s);
+test('reference artwork is available as local image assets', () => {
+  for (const asset of ['stone-stack-reference.png', 'yin-yang-reference.png']) {
+    assert.ok(html.includes(`src="./assets/${asset}"`));
+    const bytes = readFileSync(new URL(`../dist/assets/${asset}`, import.meta.url));
+    assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
+  }
 });
 test('reset and motion controls share one expandable bottom-right button', () => {
   const controls = html.match(/<div id="garden-actions"[^>]*hidden>([\s\S]*?)<\/div>/)?.[1];
@@ -91,7 +92,7 @@ test('reset and motion controls share one expandable bottom-right button', () =>
   assert.match(css, /\.garden-actions\s*\{[^}]*margin-left:auto/);
 });
 test('control trigger is a Yin–Yang symbol with wording beneath', () => {
-  assert.match(html, /id="garden-controls-toggle"[^>]*>[\s\S]*?<svg class="yin-yang"[^>]*aria-hidden="true"[\s\S]*?<\/svg>[\s\S]*?<span class="control-caption">Controls<\/span>/);
+  assert.match(html, /id="garden-controls-toggle"[^>]*>[\s\S]*?<img class="yin-yang"[^>]*alt=""[^>]*aria-hidden="true">[\s\S]*?<span class="control-caption">Controls<\/span>/);
   const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
   const trigger = css.match(/\.scene-controls \.garden-actions>button\{([^}]*)\}/)?.[1];
   assert.ok(trigger);

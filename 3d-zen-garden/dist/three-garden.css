@@ -21,36 +21,38 @@
 @media(hover:none) and (min-width:701px){.place-label{opacity:1;visibility:visible}}
 @media(max-width:700px){.place{padding:0}.place:focus-visible .place-label{display:block}}
 
-/* The two controls rest at the garden's corners and reveal their choices upward. */
-.scene-controls{align-items:flex-end}
-.scene-controls>.scene-hint{margin:0 auto}
-.garden-flyout{position:relative;z-index:5}
-.garden-navigation{margin-right:auto}
+/* Five independent stone paths; labels appear only when a stone is explored. */
+.scene-controls{align-items:flex-end;pointer-events:none}
+.scene-controls>.scene-hint{margin:0 auto;pointer-events:auto}
+.garden-navigation,.garden-actions{pointer-events:auto}
+.garden-navigation{position:relative;margin-right:auto;display:flex;flex-direction:column;align-items:center;width:140px;flex:none}
+.stone-stack{position:relative;width:140px;height:210px;isolation:isolate}
+.stone-stack-art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+/* Hit regions follow the five photographed stones, from the top pebble to the base. */
+.scene-controls .stone{position:absolute;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;cursor:pointer;overflow:visible}
+.scene-controls .stone:hover,.scene-controls .stone:focus-visible{background:#ffffff18}
+.scene-controls .stone:focus-visible{outline:2px solid #fff6df;outline-offset:2px}
+.stone-number{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#263d31cf;color:#fff8e8;font:500 10px/1 var(--sans);opacity:0;transition:opacity .18s ease}
+.stone-stack:hover .stone-number,.stone-stack:focus-within .stone-number{opacity:1}
+.scene-controls .stone-01{left:27%;top:4%;width:48%;height:22%}
+.scene-controls .stone-02{left:13%;top:26%;width:72%;height:19%}
+.scene-controls .stone-03{left:20%;top:45%;width:67%;height:20%}
+.scene-controls .stone-04{left:20%;top:65%;width:64%;height:16%}
+.scene-controls .stone-05{left:12%;top:81%;width:78%;height:17%}
+.stone-label{position:absolute;left:calc(100% + 12px);top:50%;width:max-content;max-width:180px;padding:8px 11px;border:1px solid #b0bea7;border-radius:3px;background:#f5f3e7f2;box-shadow:0 6px 16px #203b2a2e;color:#263d31;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-50%) translateX(-5px);transition:opacity .18s ease,visibility .18s ease,transform .18s ease;font:500 18px/1.15 var(--serif);white-space:nowrap}
+.stone:hover .stone-label,.stone:focus-visible .stone-label{opacity:1;visibility:visible;transform:translateY(-50%) translateX(0)}
+.stack-caption{margin-top:7px;padding:3px 5px;background:#eff1e6a3;border-radius:3px;color:#2b4536;font:600 10px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;text-align:center}
+.garden-flyout{position:relative;z-index:6}
 .garden-actions{margin-left:auto}
-.scene-controls .garden-flyout>button{display:grid;grid-template-columns:36px minmax(0,1fr) 12px;align-items:center;gap:10px;width:228px;min-height:66px;padding:9px 17px 9px 10px;border:1px solid #a8b9a0;border-radius:2px;background:linear-gradient(150deg,#f5f3e6f7,#dae4d2f2);clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%);box-shadow:0 8px 20px #1731294f;color:#263d31;text-align:left;transition:transform .2s,background .2s}
-.scene-controls .garden-actions>button{width:190px}
-.flyout-medallion{display:grid;place-items:center;width:36px;height:36px;border:1px solid #e2e6d2;border-radius:50%;background:#314b3b;color:#f4efdb;box-shadow:0 0 0 3px #72906a40;font:600 11px/1 var(--sans)}
-.flyout-copy{display:grid;gap:1px;min-width:0}
-.flyout-copy small{color:#6b8066;font:600 9px/1.2 var(--sans);letter-spacing:.12em}
-.flyout-copy strong{color:#263d31;font:500 20px/1.05 var(--serif)}
-.flyout-chevron{align-self:center;color:#60745d;font:17px/1 var(--sans);transition:transform .2s}
-.scene-controls .garden-flyout>button:hover,.scene-controls .garden-flyout>button:focus-visible{transform:translateY(-2px);background:linear-gradient(150deg,#fffbed,#e0ebd7)}
-.scene-controls .garden-flyout>button[aria-expanded=true]{background:linear-gradient(150deg,#fffbed,#e0ebd7)}
-.scene-controls .garden-flyout>button[aria-expanded=true] .flyout-chevron{transform:rotate(180deg)}
-[data-theme='dark'] .scene-controls .garden-flyout>button{color:#263d31}
-html[lang='th'] .flyout-copy strong{font:500 14px/1.3 var(--sans)}
-html[lang='th'] .flyout-copy small{font-size:8px;letter-spacing:0}
-.garden-menu,.garden-actions-panel{position:absolute;bottom:100%;padding:10px;border:1px solid #b2c3a8;border-radius:6px;background:#f0f2e7f2;box-shadow:0 16px 36px #1a342b30;backdrop-filter:blur(12px);color:#263d31}
-.garden-menu{position:absolute;left:0;display:grid;gap:2px;width:234px}
-.scene-controls .garden-menu button{display:grid;grid-template-columns:26px minmax(0,1fr) 12px;align-items:center;gap:8px;width:100%;min-height:55px;padding:7px 8px;border:0;border-top:1px solid #d6ddce;border-radius:5px;background:transparent;text-align:left;color:inherit;box-shadow:none;transition:background .2s,transform .2s}
-.scene-controls .garden-menu button:hover,.scene-controls .garden-menu button:focus-visible{background:#e3ecd9;transform:translateX(2px)}
-.garden-menu-index{align-self:start;margin-top:4px;color:#7c8b70;font-size:11px;font-weight:600}
-.garden-menu-copy{display:grid;gap:1px;min-width:0}
-.garden-menu-copy strong{font:500 20px/1.05 var(--serif)}
-.garden-menu-copy small{color:#657463;font-size:10px;line-height:1.3}
-.garden-menu-arrow{align-self:center;color:#6d8568;font-size:14px}
-html[lang='th'] .garden-menu-copy strong{font:500 14px/1.4 var(--sans)}
-.garden-actions-panel{right:0;display:grid;gap:5px;min-width:164px}
+.scene-controls .garden-actions>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:92px;min-height:103px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#263d31;cursor:pointer;transition:transform .2s ease,filter .2s ease}
+.scene-controls .garden-actions>button:hover,.scene-controls .garden-actions>button:focus-visible{background:transparent;transform:translateY(-4px);filter:drop-shadow(0 5px 5px #17312955)}
+.scene-controls .garden-actions>button:focus-visible{outline:2px solid #f6f0d5;outline-offset:2px}
+.yin-yang{display:block;width:76px;height:76px;object-fit:contain;transition:transform .35s ease}
+.scene-controls .garden-actions>button[aria-expanded=true] .yin-yang{transform:rotate(90deg)}
+.control-caption{padding:3px 7px;background:#eff1e6a3;border-radius:3px;font:600 10px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.garden-actions-panel{position:absolute;bottom:100%;right:0;display:grid;gap:5px;min-width:164px;padding:10px;border:1px solid #b2c3a8;border-radius:6px;background:#f0f2e7f2;box-shadow:0 16px 36px #1a342b30;backdrop-filter:blur(12px);color:#263d31}
 .scene-controls .garden-actions-panel button{width:100%;padding:9px 11px;border:0;border-radius:5px;background:transparent;text-align:left;white-space:nowrap;box-shadow:none}
 .scene-controls .garden-actions-panel button:hover,.scene-controls .garden-actions-panel button:focus-visible{background:#e3ecd9}
-@media(max-width:520px){.scene-controls{left:10px;right:10px;justify-content:space-between}.garden-navigation{flex:0 1 54%;min-width:0}.garden-actions{flex:0 1 40%;min-width:0}.scene-controls .garden-flyout>button{grid-template-columns:30px minmax(0,1fr) 10px;gap:6px;width:100%;min-height:58px;padding:7px 9px}.flyout-medallion{width:30px;height:30px}.flyout-copy small{font-size:8px;letter-spacing:.06em}.flyout-copy strong{font-size:17px}html[lang='th'] .flyout-copy small{display:none}.garden-menu{width:min(234px,calc(100vw - 42px))}.garden-menu-copy strong{font-size:18px}html[lang='th'] .garden-menu-copy strong{font-size:13px}.garden-actions-panel{min-width:150px}}
+html[lang='th'] .stone-label{font:500 14px/1.4 var(--sans)}
+html[lang='th'] .stack-caption,html[lang='th'] .control-caption{font:500 11px/1.3 var(--sans);letter-spacing:0;text-transform:none}
+@media(max-width:520px){.scene-controls{left:8px;right:8px;bottom:8px;justify-content:space-between}.garden-navigation{width:114px}.stone-stack{width:114px;height:171px}.stone-label{left:calc(100% + 8px);font-size:15px;padding:6px 8px}.stack-caption{font-size:8px;margin-top:5px}.scene-controls .garden-actions>button{width:69px;min-height:79px}.yin-yang{width:62px;height:62px}.control-caption{font-size:8px}.garden-actions-panel{min-width:150px}}

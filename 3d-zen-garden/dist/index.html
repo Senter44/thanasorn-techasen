@@ -7,9 +7,9 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23111c20'/%3E%3Cpath d='M9 12h22M20 12v19' stroke='%23c6daac' stroke-width='4'/%3E%3C/svg%3E">
   <script src="./theme-init.js?v=1"></script>
   <script src="./language-init.js?v=1"></script>
-  <link rel="stylesheet" href="./garden.css?v=2"><link rel="stylesheet" href="./three-garden.css?v=11"><link rel="stylesheet" href="./theme.css?v=1"><link rel="stylesheet" href="./language.css?v=4">
+  <link rel="stylesheet" href="./garden.css?v=2"><link rel="stylesheet" href="./three-garden.css?v=13"><link rel="stylesheet" href="./theme.css?v=1"><link rel="stylesheet" href="./language.css?v=4">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
-  <script type="module" src="./main.js?v=three-15"></script>
+  <script type="module" src="./main.js?v=three-16"></script>
 </head>
 <body>
   <a class="skip-link" href="#destinations">Skip to portfolio navigation</a>
@@ -27,19 +27,20 @@
       <button class="place bamboo" type="button" data-open="about" aria-label="Open about me by the shishi-odoshi"><span class="map-pin" aria-hidden="true">03</span><span class="place-label"><strong>A little about me</strong><small>The shishi-odoshi</small></span></button>
       <button class="place pond" type="button" data-open="contact" aria-label="Open contact at the pond"><span class="map-pin" aria-hidden="true">05</span><span class="place-label"><strong>Let’s connect</strong><small>By the pond</small></span></button>
       <div class="scene-controls">
-        <div class="garden-flyout garden-navigation">
-          <button id="garden-nav-toggle" type="button" aria-expanded="false" aria-controls="garden-menu"><span class="flyout-medallion" aria-hidden="true">05</span><span class="flyout-copy"><small>GARDEN PATHS</small><strong>Explore portfolio</strong></span><span class="flyout-chevron" aria-hidden="true">⌃</span></button>
-          <nav id="garden-menu" class="garden-menu" aria-label="Portfolio destinations" hidden>
-            <button type="button" data-open="projects"><span class="garden-menu-index" aria-hidden="true">01</span><span class="garden-menu-copy"><strong>Selected work</strong><small>The rock islands</small></span><span class="garden-menu-arrow" aria-hidden="true">↗</span></button>
-            <button type="button" data-open="experience"><span class="garden-menu-index" aria-hidden="true">02</span><span class="garden-menu-copy"><strong>My journey</strong><small>The stepping stones</small></span><span class="garden-menu-arrow" aria-hidden="true">↗</span></button>
-            <button type="button" data-open="about"><span class="garden-menu-index" aria-hidden="true">03</span><span class="garden-menu-copy"><strong>A little about me</strong><small>The shishi-odoshi</small></span><span class="garden-menu-arrow" aria-hidden="true">↗</span></button>
-            <button type="button" data-open="toolkit"><span class="garden-menu-index" aria-hidden="true">04</span><span class="garden-menu-copy"><strong>Skills & CV</strong><small>The pavilion</small></span><span class="garden-menu-arrow" aria-hidden="true">↗</span></button>
-            <button type="button" data-open="contact"><span class="garden-menu-index" aria-hidden="true">05</span><span class="garden-menu-copy"><strong>Let’s connect</strong><small>By the pond</small></span><span class="garden-menu-arrow" aria-hidden="true">↗</span></button>
+        <div class="garden-navigation">
+          <nav id="garden-menu" class="stone-stack" aria-label="Portfolio destinations">
+            <img class="stone-stack-art" src="./assets/stone-stack-reference.png" alt="" width="1024" height="1536" aria-hidden="true">
+            <button type="button" class="stone stone-01" data-open="projects" aria-label="Selected work"><span class="stone-number" aria-hidden="true">01</span><span class="stone-label">Selected work</span></button>
+            <button type="button" class="stone stone-02" data-open="experience" aria-label="My journey"><span class="stone-number" aria-hidden="true">02</span><span class="stone-label">My journey</span></button>
+            <button type="button" class="stone stone-03" data-open="about" aria-label="A little about me"><span class="stone-number" aria-hidden="true">03</span><span class="stone-label">A little about me</span></button>
+            <button type="button" class="stone stone-04" data-open="toolkit" aria-label="Skills & CV"><span class="stone-number" aria-hidden="true">04</span><span class="stone-label">Skills & CV</span></button>
+            <button type="button" class="stone stone-05" data-open="contact" aria-label="Let’s connect"><span class="stone-number" aria-hidden="true">05</span><span class="stone-label">Let’s connect</span></button>
           </nav>
+          <span class="stack-caption">Explore portfolio</span>
         </div>
         <span class="scene-hint">Drag to look around · Scroll to zoom</span>
         <div class="garden-flyout garden-actions">
-          <button id="garden-controls-toggle" type="button" aria-expanded="false" aria-controls="garden-actions"><span class="flyout-medallion" aria-hidden="true">02</span><span class="flyout-copy"><small>VIEW & MOTION</small><strong>Controls</strong></span><span class="flyout-chevron" aria-hidden="true">⌃</span></button>
+          <button id="garden-controls-toggle" type="button" aria-expanded="false" aria-controls="garden-actions"><img class="yin-yang" src="./assets/yin-yang-reference.png" alt="" width="1254" height="1254" aria-hidden="true"><span class="control-caption">Controls</span></button>
           <div id="garden-actions" class="garden-actions-panel" hidden><button id="reset-view" type="button">Reset view</button><button id="garden-motion" type="button" aria-pressed="false"><span id="garden-motion-label">Pause motion</span></button></div>
         </div>
       </div>
