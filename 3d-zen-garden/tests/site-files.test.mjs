@@ -50,7 +50,7 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=17/);
+  assert.match(html, /three-garden\.css\?v=18/);
 });
 test('five destinations remain available outside the garden', () => {
   const menu = html.match(/<nav id="destinations"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
@@ -79,6 +79,19 @@ test('the four-stone stack has two decorative base stones and no visible control
   assert.equal([...stack.matchAll(/<button /g)].length, 2);
   assert.equal([...stack.matchAll(/<span class="foundation-stone [^"]+" aria-hidden="true">/g)].length, 2);
   assert.doesNotMatch(stack, /control-caption|controls-label|>Controls</);
+});
+
+test('the stone stack is compact with smaller decorative stones and usable button targets', () => {
+  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
+  const rule = selector => css.split(selector + '{')[1]?.split('}')[0] ?? '';
+  const pixels = (selector, property) => Number(rule(selector).match(new RegExp(property + ':(\\d+)px'))?.[1]);
+  const topWidth = pixels('.scene-controls .control-stone', 'width');
+  const secondWidth = pixels('.scene-controls #garden-motion', 'width');
+  const thirdWidth = pixels('.foundation-stone', 'width');
+  const baseWidth = pixels('.foundation-stone-base', 'width');
+  assert.ok(topWidth <= 120 && secondWidth <= 120, 'Main controls should not dominate the garden');
+  assert.ok(thirdWidth < Math.min(topWidth, secondWidth) && baseWidth < thirdWidth, 'Lower stones taper down beneath the controls');
+  assert.ok(pixels('.scene-controls .control-stone', 'height') >= 44, 'Compact artwork must keep usable click targets');
 });
 
 test('Yin–Yang portfolio trigger controls a vertical list of all five topics', () => {
