@@ -22,11 +22,12 @@ export async function applyPhotographicStone(root) {
   root.traverse(object => {
     if (!object.isMesh || !object.material) return;
     const darkRock = /ProjectsStandingStone|ProjectsMossCap/.test(object.name);
+    const stackStone = /^ProjectsStackStone_/.test(object.name);
     const paleRock = /JourneySteppingStone|PondEdgeStone|PondMossEdge/.test(object.name);
-    if (!darkRock && !paleRock) return;
+    if (!darkRock && !paleRock && !stackStone) return;
     const texture = darkRock ? mossy : neutral;
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-      material.color.set(darkRock ? 0xdbe2d2 : 0xe6e8df);
+      if (!stackStone) material.color.set(darkRock ? 0xdbe2d2 : 0xe6e8df);
       material.map = texture.color;
       material.normalMap = texture.normal;
       material.normalScale = new THREE.Vector2(.55, .55);

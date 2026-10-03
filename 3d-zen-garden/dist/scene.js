@@ -5,12 +5,13 @@ import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './
 import {detailGardenSurfaces,detailPondWater,addGroundDetails} from './scene-details.js?v=4';
 import {addFocusDetails} from './focus-details.js?v=4';
 import {addDetailedDiorama} from './detail-diorama.js?v=2';
-import {applyPhotographicStone} from './photo-materials.js';
+import {applyPhotographicStone} from './photo-materials.js?v=2';
+import {replaceProjectStones} from './project-stones.mjs?v=1';
 import {installTreeWind} from './tree-wind.mjs?v=4';
 
 const anchors = {
   toolkit:new THREE.Vector3(-4,2.2,-2),
-  projects:new THREE.Vector3(3,1.8,-2),
+  projects:new THREE.Vector3(3,2.75,-2),
   experience:new THREE.Vector3(0,.25,.3),
   about:new THREE.Vector3(-4,2.3,2.7),
   contact:new THREE.Vector3(5.25,.35,2.6),
@@ -60,6 +61,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   }
   const selectable=[];
   detailGardenSurfaces(garden.scene);
+  replaceProjectStones(garden.scene);
   const canopy=garden.scene.getObjectByName('Perimeter_Japanese_foliage_00');
   const trunk=garden.scene.getObjectByName('Perimeter_Weathered_silver_brown_bark');
   const treeWind=installTreeWind([canopy,trunk],()=>new THREE.MeshDepthMaterial({side:THREE.DoubleSide}));
