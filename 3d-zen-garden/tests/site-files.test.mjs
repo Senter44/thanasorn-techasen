@@ -50,7 +50,7 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=20/);
+  assert.match(html, /three-garden\.css\?v=21/);
 });
 test('five destinations remain available outside the garden', () => {
   const menu = html.match(/<nav id="destinations"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
@@ -138,7 +138,7 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(scene, /tree-wind\.mjs\?v=4/);
   assert.match(scene, /Perimeter_Weathered_silver_brown_bark/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-24/);
+  assert.match(html, /main\.js\?v=three-25/);
 });
 
 

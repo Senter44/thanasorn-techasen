@@ -87,7 +87,9 @@ languageSelect.addEventListener('change', () => {
 function syncMotion() {
   const bounds = gardenMap.getBoundingClientRect();
   const visible = !document.hidden && bounds.bottom > 0 && bounds.top < innerHeight;
-  garden?.setActive(shouldAnimate(state, visible) && !physicsDialog.open);
+  const animate = shouldAnimate(state, visible) && !physicsDialog.open;
+  garden?.setActive(animate);
+  gardenMap.dataset.cloudMotion = animate ? 'running' : 'paused';
   motionButton.setAttribute('aria-pressed', String(state.paused));
   $('#garden-motion-label').textContent = localized(state.paused ? 'Play motion' : 'Pause motion');
 }

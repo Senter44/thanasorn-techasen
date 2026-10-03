@@ -1,0 +1,7 @@
+{
+  "asset": "cloud-reference-v1.png",
+  "tool": "built-in image_gen",
+  "intent": "Transparent cutout derived from the user-supplied cloud reference",
+  "prompt": "Use case: background-extraction. Asset type: transparent cloud sprite for a zen garden website. Image 1 is the edit target and the user's cloud reference. Remove only the solid black background to genuine transparency. Preserve the single crimson-red stylized cloud, its exact organic silhouette, off-white outer outline, and three off-white inward curls. Clean smooth antialiased edges suitable for display at 90–170 CSS pixels. Keep the red fill flat and saturated, no black border or shadow, no texture, no added elements, no text. Center the full cloud with a small transparent margin, landscape composition. Output only one isolated cloud on transparent background.",
+  "usage": "Night sky displays original red and white artwork. Day sky uses the same alpha silhouette with a white CSS filter. Decorative CSS background layer behind WebGL; paused together with garden motion."
+}
