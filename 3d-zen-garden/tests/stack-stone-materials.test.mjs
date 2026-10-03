@@ -5,10 +5,11 @@ import * as THREE from '../dist/vendor/three.module.js';
 import {replaceProjectStones} from '../dist/project-stones.mjs';
 import {applyStackStonePatterns} from '../dist/stack-stone-materials.mjs';
 
-test('pink and gold stones use distinct reference patterns and matching surface relief', async () => {
+test('garden-toned stones preserve distinct reference patterns and matching surface relief', async () => {
   const root = new THREE.Group();
   const stack = replaceProjectStones(root);
   const oldGrain = stack.children[0].material.map;
+  const tones = stack.children.map(stone => stone.material.color.getHex());
   let grainDisposals = 0;
   oldGrain.addEventListener('dispose', () => grainDisposals++);
   const other = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
@@ -29,7 +30,7 @@ test('pink and gold stones use distinct reference patterns and matching surface 
     const material = stone.material;
     const expected = index % 2 ? 'golden_sandstone' : 'rose_granite';
     assert.ok(material.map.name.includes(expected));
-    assert.equal(material.color.getHex(), 0xffffff, 'do not double-tint the colored photograph');
+    assert.equal(material.color.getHex(), tones[index], 'keep the garden-compatible material tone');
     assert.equal(material.map.colorSpace, THREE.SRGBColorSpace);
     assert.equal(material.bumpMap.colorSpace, THREE.NoColorSpace);
     assert.equal(material.bumpMap.source, material.map.source);
@@ -41,6 +42,20 @@ test('pink and gold stones use distinct reference patterns and matching surface 
   assert.equal(new Set(stack.children.map(stone => stone.material.map)).size, 2);
   assert.equal(new Set(stack.children.map(stone => stone.material.bumpMap)).size, 2);
   assert.equal(other.material.map, null, 'the other stations are untouched');
+});
+
+test('the material shader reduces photograph saturation without changing pattern luminance or relief', async () => {
+  const stack = replaceProjectStones(new THREE.Group());
+  await applyStackStonePatterns(stack, async () => new THREE.Texture());
+  const material = stack.children[0].material;
+  const shader = {fragmentShader: THREE.ShaderLib.standard.fragmentShader};
+  material.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /dot\(sampledDiffuseColor\.rgb, vec3\(0\.2126, 0\.7152, 0\.0722\)\)/);
+  assert.match(shader.fragmentShader, /mix\(vec3\(stoneLuminance\), sampledDiffuseColor\.rgb, 0\.1\)/);
+  assert.match(shader.fragmentShader, /diffuseColor \*= sampledDiffuseColor/);
+  assert.match(shader.fragmentShader, /#include <bumpmap_pars_fragment>/);
+  assert.equal(material.customProgramCacheKey(), 'garden-stone-muted-v1');
+  assert.ok(!THREE.ShaderChunk.map_fragment.includes('stoneLuminance'), 'other scene materials must not be graded');
 });
 
 test('a missing pattern keeps the warm fallback and releases partially loaded textures', async () => {
@@ -76,7 +91,7 @@ test('both pattern assets are local web-sized JPEGs and wired into the scene', (
     assert.ok(statSync(url).size < 500_000);
   }
   const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
-  assert.match(scene, /stack-stone-materials\.mjs\?v=1/);
+  assert.match(scene, /stack-stone-materials\.mjs\?v=2/);
   assert.match(scene, /await applyStackStonePatterns\(garden\.scene\)/);
   assert.ok(scene.indexOf('applyStackStonePatterns(garden.scene)') < scene.indexOf('selectable.push(object)'));
 });

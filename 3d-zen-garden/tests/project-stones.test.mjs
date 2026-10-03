@@ -114,21 +114,21 @@ test('installing the stone stack twice reuses it without adding duplicate geomet
   assert.equal(root.children.filter(child => child === first).length, 1);
 });
 
-test('stack stones alternate rose granite and golden sandstone from the reference', () => {
+test('stack stone tones fit the garden with muted sage and warm sand colors', () => {
   const stack = replaceProjectStones(new THREE.Group());
   stack.children.forEach((stone, index) => {
     const rgb = stone.material.color.clone().convertLinearToSRGB();
-    assert.ok(rgb.r > rgb.g + .08, 'warm red undertones replace the gray-green tint');
-    assert.ok(rgb.r > .75, 'the stone albedo remains light enough for outdoor shading');
+    assert.ok(Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b) < .14, 'subdued colors replace saturated pink and gold');
+    assert.ok(Math.min(rgb.r, rgb.g, rgb.b) > .6, 'the stone albedo stays readable under the garden lighting');
     if (index % 2 === 0) {
-      assert.ok(Math.abs(rgb.g - rgb.b) < .08, 'rose granite has balanced green and blue');
+      assert.ok(rgb.g > rgb.r && rgb.g > rgb.b, 'granite receives a soft sage undertone');
     } else {
-      assert.ok(rgb.g > rgb.b + .15, 'sandstone has a distinct golden ochre tone');
+      assert.ok(rgb.r >= rgb.g && rgb.g > rgb.b, 'sandstone retains a subtle warm sand undertone');
     }
   });
 });
 
-test('the stack has one shared, bright mineral-grain map that preserves its warm colors', () => {
+test('the fallback has one shared, bright mineral-grain map that preserves its muted colors', () => {
   const stack = replaceProjectStones(new THREE.Group());
   const map = stack.children[0].material.map;
   assert.ok(map?.isDataTexture, 'grain must be available even without external photographs');
@@ -144,7 +144,7 @@ test('the stack has one shared, bright mineral-grain map that preserves its warm
     low = Math.min(low, pixels[i]);
     high = Math.max(high, pixels[i]);
   }
-  assert.ok(total / (pixels.length / 4) > 205, 'the map must not darken the pink/gold base colors');
+  assert.ok(total / (pixels.length / 4) > 205, 'the map must not darken the muted base colors');
   assert.ok(low < 100 && high > 245, 'fine dark grains and pale quartz flecks stay visible');
 });
 
@@ -160,7 +160,7 @@ test('station 01 is replaced before materials and raycast registration; returnin
   assert.match(photo, /ProjectsStackStone/);
   assert.match(photo, /if\s*\(!stackStone\)\s*material\.map = texture\.color/);
   assert.match(scene, /photo-materials\.js\?v=3/);
-  assert.match(scene, /project-stones\.mjs\?v=2/);
-  assert.match(main, /scene\.js\?v=13/);
-  assert.match(html, /main\.js\?v=three-22/);
+  assert.match(scene, /project-stones\.mjs\?v=3/);
+  assert.match(main, /scene\.js\?v=14/);
+  assert.match(html, /main\.js\?v=three-23/);
 });
