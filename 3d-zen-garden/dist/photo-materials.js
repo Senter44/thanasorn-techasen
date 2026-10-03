@@ -28,7 +28,7 @@ export async function applyPhotographicStone(root) {
     const texture = darkRock ? mossy : neutral;
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
       if (!stackStone) material.color.set(darkRock ? 0xdbe2d2 : 0xe6e8df);
-      material.map = texture.color;
+      if (!stackStone) material.map = texture.color;
       material.normalMap = texture.normal;
       material.normalScale = new THREE.Vector2(.55, .55);
       material.bumpMap = null;

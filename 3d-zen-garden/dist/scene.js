@@ -5,8 +5,8 @@ import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './
 import {detailGardenSurfaces,detailPondWater,addGroundDetails} from './scene-details.js?v=4';
 import {addFocusDetails} from './focus-details.js?v=4';
 import {addDetailedDiorama} from './detail-diorama.js?v=2';
-import {applyPhotographicStone} from './photo-materials.js?v=2';
-import {replaceProjectStones} from './project-stones.mjs?v=1';
+import {applyPhotographicStone} from './photo-materials.js?v=3';
+import {replaceProjectStones} from './project-stones.mjs?v=2';
 import {installTreeWind} from './tree-wind.mjs?v=4';
 
 const anchors = {
