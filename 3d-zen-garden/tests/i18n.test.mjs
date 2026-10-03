@@ -17,6 +17,7 @@ test('Thai and English switches are reversible', () => {
 
 test('Thai copy covers the page, destinations, and detail text', () => {
   for (const source of [
+    'Day / Night', 'Switch garden to night', 'Switch garden to day',
     'A garden of', 'Selected work', 'My journey', 'A little about me',
     'Skills & CV', 'Let’s connect', 'GARDEN PATHS', 'VIEW & MOTION', 'Controls', 'The systems behind the experience.',
     'I build TypeScript APIs, shared infrastructure, and internal tools for a global CMS and enrollment platform.',

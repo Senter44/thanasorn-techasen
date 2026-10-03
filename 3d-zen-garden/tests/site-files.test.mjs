@@ -35,7 +35,7 @@ test('language dropdown offers English and Thai with an accessible label', () =>
   assert.match(html, /src="\.\/language-init\.js\?v=1"/);
   assert.match(html, /href="\.\/language\.css\?v=7"/);
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
-  assert.match(main, /i18n\.mjs\?v=2/);
+  assert.match(main, /i18n\.mjs\?v=3/);
   assert.match(main, /applyLanguage\(languageSelect\.value\)/);
 });
 test('language choices remain outside the 3D garden and before view controls', () => {
@@ -50,7 +50,7 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=19/);
+  assert.match(html, /three-garden\.css\?v=20/);
 });
 test('five destinations remain available outside the garden', () => {
   const menu = html.match(/<nav id="destinations"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
@@ -81,17 +81,30 @@ test('normal controls have no stone artwork or visible controls caption', () => 
 });
 
 
-test('Yin–Yang portfolio trigger controls a vertical list of all five topics', () => {
-  assert.match(html, /id="garden-menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="garden-menu"/);
-  assert.match(html, /id="garden-menu-toggle"[^>]*>[\s\S]*?<img class="yin-yang"[^>]*alt=""[^>]*aria-hidden="true">[\s\S]*?<span class="navigation-caption">Explore portfolio<\/span>/);
-  const menu = html.match(/<nav id="garden-menu"[^>]*hidden>([\s\S]*?)<\/nav>/)?.[1];
-  assert.ok(menu);
-  assert.deepEqual([...menu.matchAll(/data-open="([^"]+)"/g)].map(([, place]) => place), ['projects', 'experience', 'about', 'toolkit', 'contact']);
+test('Yin–Yang is a labeled night-lighting toggle instead of a portfolio flyout', () => {
+  assert.match(html, /<button id="garden-time-toggle" type="button" aria-pressed="false"/);
+  assert.match(html, /id="garden-time-toggle"[^>]*>[\s\S]*?<img class="yin-yang"[^>]*alt=""[^>]*aria-hidden="true">[\s\S]*?<span class="navigation-caption">Day \/ Night<\/span>/);
+  assert.doesNotMatch(html, /id="garden-menu(?:-toggle)?"/);
 });
-test('flyout buttons work by hover, focus, click, and Escape', () => {
+
+test('garden time updates on click and after scene loading, independently of motion and page theme', () => {
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
-  for (const action of ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'click', 'Escape']) assert.match(main, new RegExp(action));
+  const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
+  assert.match(main, /timeButton\.addEventListener\('click'/);
+  assert.match(main, /garden\?\.setTimeOfDay\(gardenTime\)/);
+  assert.ok(main.indexOf('syncGardenTime();', main.indexOf('garden = await createGarden')) > 0);
+  const setter = scene.match(/setTimeOfDay\(value\)\{([^}]+)\}/)?.[1];
+  assert.ok(setter);
+  assert.match(setter, /lighting\.setTimeOfDay\(value\)/);
+  assert.match(setter, /needsRender=true;schedule\(\)/);
+  assert.doesNotMatch(setter, /active=|reset\(|camera\./);
+  const pageTheme = main.match(/function applyTheme\(theme\) \{([\s\S]*?)\n\}/)?.[1];
+  assert.doesNotMatch(pageTheme, /gardenTime|setTimeOfDay/);
+  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
+  assert.match(css, /data-time-of-day=['"]night['"]/);
+  assert.match(css, /prefers-reduced-motion/);
 });
+
 test('the complete Three.js import graph is vendored locally',()=>{
   const root=new URL('../dist/',import.meta.url);
   const seen=new Set();
@@ -120,11 +133,11 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(scene, /focus-details\.js\?v=4/);
   assert.match(scene, /detail-diorama\.js\?v=2/);
   assert.match(diorama, /detail-layout\.mjs\?v=2/);
-  assert.match(main, /scene\.js\?v=14/);
+  assert.match(main, /scene\.js\?v=15/);
   assert.match(scene, /tree-wind\.mjs\?v=4/);
   assert.match(scene, /Perimeter_Weathered_silver_brown_bark/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-23/);
+  assert.match(html, /main\.js\?v=three-24/);
 });
 
 
