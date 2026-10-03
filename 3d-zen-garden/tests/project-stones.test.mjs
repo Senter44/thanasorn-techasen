@@ -114,6 +114,40 @@ test('installing the stone stack twice reuses it without adding duplicate geomet
   assert.equal(root.children.filter(child => child === first).length, 1);
 });
 
+test('stack stones alternate rose granite and golden sandstone from the reference', () => {
+  const stack = replaceProjectStones(new THREE.Group());
+  stack.children.forEach((stone, index) => {
+    const rgb = stone.material.color.clone().convertLinearToSRGB();
+    assert.ok(rgb.r > rgb.g + .08, 'warm red undertones replace the gray-green tint');
+    assert.ok(rgb.r > .75, 'the stone albedo remains light enough for outdoor shading');
+    if (index % 2 === 0) {
+      assert.ok(Math.abs(rgb.g - rgb.b) < .08, 'rose granite has balanced green and blue');
+    } else {
+      assert.ok(rgb.g > rgb.b + .15, 'sandstone has a distinct golden ochre tone');
+    }
+  });
+});
+
+test('the stack has one shared, bright mineral-grain map that preserves its warm colors', () => {
+  const stack = replaceProjectStones(new THREE.Group());
+  const map = stack.children[0].material.map;
+  assert.ok(map?.isDataTexture, 'grain must be available even without external photographs');
+  assert.equal(map.colorSpace, THREE.SRGBColorSpace);
+  assert.ok(stack.children.every(stone => stone.material.map === map));
+  const pixels = map.image.data;
+  let total = 0, low = 255, high = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    assert.equal(pixels[i], pixels[i + 1]);
+    assert.equal(pixels[i], pixels[i + 2]);
+    assert.equal(pixels[i + 3], 255);
+    total += pixels[i];
+    low = Math.min(low, pixels[i]);
+    high = Math.max(high, pixels[i]);
+  }
+  assert.ok(total / (pixels.length / 4) > 205, 'the map must not darken the pink/gold base colors');
+  assert.ok(low < 100 && high > 245, 'fine dark grains and pale quartz flecks stay visible');
+});
+
 test('station 01 is replaced before materials and raycast registration; returning visitors get new code', () => {
   const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
   const photo = readFileSync(new URL('../dist/photo-materials.js', import.meta.url), 'utf8');
@@ -124,7 +158,9 @@ test('station 01 is replaced before materials and raycast registration; returnin
   assert.ok(replacement < scene.indexOf('applyPhotographicStone(garden.scene)'));
   assert.ok(replacement < scene.indexOf('selectable.push(object)'));
   assert.match(photo, /ProjectsStackStone/);
-  assert.match(scene, /photo-materials\.js\?v=2/);
-  assert.match(main, /scene\.js\?v=11/);
-  assert.match(html, /main\.js\?v=three-20/);
+  assert.match(photo, /if\s*\(!stackStone\)\s*material\.map = texture\.color/);
+  assert.match(scene, /photo-materials\.js\?v=3/);
+  assert.match(scene, /project-stones\.mjs\?v=2/);
+  assert.match(main, /scene\.js\?v=12/);
+  assert.match(html, /main\.js\?v=three-21/);
 });
