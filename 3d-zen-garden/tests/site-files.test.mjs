@@ -50,7 +50,7 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /\.place:focus-visible \.place-label/);
   assert.match(css, /\.place\.is-hovered \.place-label/);
   assert.match(css, /@media\s*\(hover:\s*none\)/);
-  assert.match(html, /three-garden\.css\?v=18/);
+  assert.match(html, /three-garden\.css\?v=19/);
 });
 test('five destinations remain available outside the garden', () => {
   const menu = html.match(/<nav id="destinations"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
@@ -58,41 +58,28 @@ test('five destinations remain available outside the garden', () => {
   const buttons = [...menu.matchAll(/<button data-open="([^"]+)">/g)];
   assert.deepEqual(buttons.map(([, place]) => place), ['projects', 'experience', 'about', 'toolkit', 'contact']);
 });
-test('reference artwork is available as local image assets', () => {
+test('Yin–Yang reference artwork is available as a local image asset', () => {
   const sceneCss = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  for (const asset of ['stone-stack-reference.png', 'yin-yang-reference.png']) {
+  for (const asset of ['yin-yang-reference.png']) {
     assert.ok((html + sceneCss).includes('./assets/' + asset));
     const bytes = readFileSync(new URL(`../dist/assets/${asset}`, import.meta.url));
     assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
   }
 });
-test('reset and motion are always-available independent stone buttons', () => {
+test('reset and motion are always-available standard buttons', () => {
   assert.match(html, /<div id="garden-actions"[^>]*role="group"[^>]*aria-label="Controls">/);
   assert.doesNotMatch(html, /id="garden-actions"[^>]*hidden/);
-  assert.match(html, /<button id="reset-view"[^>]*class="control-stone"[^>]*>/);
-  assert.match(html, /<button id="garden-motion"[^>]*class="control-stone"[^>]*aria-pressed="false"/);
+  assert.match(html, /<button id="reset-view" type="button">Reset view<\/button>/);
+  assert.match(html, /<button id="garden-motion" type="button" aria-pressed="false">/);
   assert.doesNotMatch(html, /id="garden-controls-toggle"/);
 });
-test('the four-stone stack has two decorative base stones and no visible controls caption', () => {
-  const stack = html.match(/<div id="garden-actions"[^>]*>([\s\S]*?)<\/div>/)?.[1];
-  assert.ok(stack);
-  assert.equal([...stack.matchAll(/<button /g)].length, 2);
-  assert.equal([...stack.matchAll(/<span class="foundation-stone [^"]+" aria-hidden="true">/g)].length, 2);
-  assert.doesNotMatch(stack, /control-caption|controls-label|>Controls</);
+test('normal controls have no stone artwork or visible controls caption', () => {
+  const controls = html.match(/<div id="garden-actions"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(controls);
+  assert.equal([...controls.matchAll(/<button /g)].length, 2);
+  assert.doesNotMatch(controls, /control-stone|foundation-stone|<img|control-caption|controls-label|>Controls</);
 });
 
-test('the stone stack is compact with smaller decorative stones and usable button targets', () => {
-  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  const rule = selector => css.split(/\r?\n/).find(line => line.startsWith(selector + '{'))?.split('{')[1]?.split('}')[0] ?? '';
-  const pixels = (selector, property) => Number(rule(selector).match(new RegExp(property + ':(\\d+)px'))?.[1]);
-  const topWidth = pixels('.scene-controls .control-stone', 'width');
-  const secondWidth = pixels('.scene-controls #garden-motion', 'width');
-  const thirdWidth = pixels('.foundation-stone', 'width');
-  const baseWidth = pixels('.foundation-stone-base', 'width');
-  assert.ok(topWidth <= 120 && secondWidth <= 120, 'Main controls should not dominate the garden');
-  assert.ok(thirdWidth < Math.min(topWidth, secondWidth) && baseWidth < thirdWidth, 'Lower stones taper down beneath the controls');
-  assert.ok(pixels('.scene-controls .control-stone', 'height') >= 44, 'Compact artwork must keep usable click targets');
-});
 
 test('Yin–Yang portfolio trigger controls a vertical list of all five topics', () => {
   assert.match(html, /id="garden-menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="garden-menu"/);
