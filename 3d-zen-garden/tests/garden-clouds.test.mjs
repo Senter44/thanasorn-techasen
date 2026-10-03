@@ -9,10 +9,18 @@ const main = read('main.js');
 
 test('decorative clouds stay behind the garden and cannot intercept its controls', () => {
   assert.match(html, /class="garden-sky" aria-hidden="true"/);
-  assert.equal([...html.matchAll(/class="sky-cloud sky-cloud-/g)].length, 3);
+  assert.equal([...html.matchAll(/class="sky-cloud sky-cloud-/g)].length, 1);
   assert.ok(html.indexOf('class="garden-sky"') < html.indexOf('<canvas id="garden-canvas"'));
   assert.match(css, /\.garden-sky\{[^}]*pointer-events:none[^}]*z-index:0/);
   assert.match(css, /#garden-canvas\{z-index:1\}/);
+});
+
+test('the single cloud stays beside Yin-Yang instead of spreading across the sky', () => {
+  assert.match(css, /\.sky-cloud-one\{top:20px;left:132px;width:100px/);
+  assert.match(css, /@media\(max-width:520px\)\{\.sky-cloud-one\{top:12px;left:118px;width:78px\}/);
+  assert.doesNotMatch(css, /\.sky-cloud-(?:two|three)/);
+  assert.match(css, /translate\(-4px,0\)/);
+  assert.match(css, /translate\(6px,-4px\)/);
 });
 
 test('day clouds are soft white and night clouds reveal the red reference artwork', () => {
