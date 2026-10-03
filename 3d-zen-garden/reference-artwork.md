@@ -7,7 +7,7 @@ Prepared with the built-in image editing tool on 2026-10-02 from the two referen
 - `dist/assets/yin-yang-reference.png` — transparent ink-brush control symbol.
 - `dist/assets/stone-stack-reference.png` — transparent five-stone photographic navigation artwork.
 
-Four individually clipped pebbles from the stone artwork form a compact, always-visible control stack. All retain their natural pink and ochre colors. Reset view and Pause/Play motion occupy the larger top two stones, with dark semibold text and a soft light text shadow for readability over the texture. The smaller lower two stones are decorative only. The stack is approximately 120 by 138 pixels; the interactive buttons retain 44-pixel-tall targets. There is no visible Controls caption; the group retains an accessible name. The Yin–Yang at the garden's upper left opens the five portfolio topics. Language selection remains the English/Thai dropdown above the garden. Interface text is not baked into the images.
+Reset view and Pause/Play motion now use simple, always-visible cream pill buttons with dark green text and 44-pixel-minimum targets. There is no stone artwork or visible Controls caption in the controls; the group retains an accessible name. The stone-stack asset is retained as an unused earlier design reference. The Yin–Yang at the garden's upper left still opens the five portfolio topics. Language selection remains the English/Thai dropdown above the garden. Interface text is not baked into the images.
 
 ## Edit prompts
 

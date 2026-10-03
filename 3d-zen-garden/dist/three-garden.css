@@ -35,23 +35,13 @@
 .garden-menu-panel button:hover,.garden-menu-panel button:focus-visible{background:#e3eadb;border-radius:8px}
 .garden-menu-panel button:focus-visible{outline:2px solid #4e6d47;outline-offset:-2px}
 
-/* Each photographic control stone is always visible and directly clickable. */
-.scene-controls{align-items:flex-end;pointer-events:none}
+/* Simple, always-visible scene controls. */
+.scene-controls{align-items:center;pointer-events:none}
 .scene-controls>.scene-hint{margin:0 auto 0 0;pointer-events:auto}
-.control-stones{display:flex;flex-direction:column;align-items:center;margin-left:auto;pointer-events:none;filter:drop-shadow(0 2px 2px #203b2a20)}
-.scene-controls .control-stone{position:relative;display:grid;place-items:center;width:112px;height:44px;padding:5px 9px;border:0;border-radius:50%;background:transparent;isolation:isolate;font:600 12px/1.25 var(--sans);pointer-events:auto}
-.scene-controls .control-stone:hover{background:transparent}
-.scene-controls .control-stone:focus-visible{outline:2px solid #4e6d47;outline-offset:3px}
-.control-stone-art{position:absolute;left:50%;top:50%;width:140px;height:58px;transform:translate(-50%,-50%) scale(.8);z-index:-1;pointer-events:none;background:url('./assets/stone-stack-reference.png') center -67px / 185px 277.5px no-repeat;clip-path:path('M 1 34 C -2 18 29 5 52 2 C 77 1 113 14 127 24 C 139 34 143 44 132 50 C 120 59 93 58 73 56 C 55 58 29 57 15 52 C 7 49 1 42 1 34 Z')}
-.scene-controls #reset-view,.scene-controls #garden-motion{color:#172019;text-shadow:0 1px 1px #fff,0 0 3px #ffffffe6}
-.scene-controls #garden-motion{width:120px;margin-top:-5px}
-#garden-motion .control-stone-art,.foundation-stone-base .control-stone-art{background-position:center -216px;clip-path:path('M 3 34 C 7 22 18 9 33 5 C 47 9 70 10 91 10 C 113 10 135 12 145 26 C 156 40 149 49 134 53 C 110 60 48 58 25 53 C 10 50 0 45 3 34 Z')}
-#garden-motion .control-stone-art{width:154px;transform:translate(-50%,-50%) scale(.78)}
-/* Untinted reference pebbles form a decorative base, without adding tab stops. */
-.foundation-stone{position:relative;display:block;flex:none;width:88px;height:34px;margin-top:-3px;isolation:isolate;pointer-events:none}
-.foundation-stone .control-stone-art{transform:translate(-50%,-50%) scale(.62)}
-.foundation-stone-base{width:70px;height:26px;margin-top:-2px}
-.foundation-stone-base .control-stone-art{width:154px;transform:translate(-50%,-50%) scale(.46)}
+.garden-actions{display:flex;align-items:center;gap:10px;margin-left:auto;max-width:100%;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+.scene-controls .garden-actions button{min-height:44px;padding:10px 16px;border:1px solid #b4bda4;border-radius:999px;background:#f7f4e8ef;color:#263d31;font:400 14px/1.35 var(--sans);white-space:nowrap}
+.scene-controls .garden-actions button:hover{background:#e3eacf}
+.scene-controls .garden-actions button:focus-visible{outline:2px solid #4e6d47;outline-offset:3px}
 html[lang='th'] .navigation-caption{font:500 11px/1.3 var(--sans);letter-spacing:0;text-transform:none}
 html[lang='th'] .garden-menu-panel button{font:500 14px/1.4 var(--sans)}
 @media(max-width:520px){.scene-controls{left:8px;right:8px;bottom:8px;justify-content:space-between}.garden-navigation{top:10px;left:10px}.yin-yang{width:62px;height:62px}.navigation-caption{font-size:9px}.garden-menu-panel{width:212px}}
