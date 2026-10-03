@@ -9,6 +9,7 @@ import {applyPhotographicStone} from './photo-materials.js?v=3';
 import {replaceProjectStones} from './project-stones.mjs?v=3';
 import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {installTreeWind} from './tree-wind.mjs?v=4';
+import {createGardenLighting} from './garden-lighting.mjs?v=1';
 
 const anchors = {
   toolkit:new THREE.Vector3(-4,2.2,-2),
@@ -39,7 +40,8 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   controls.maxPolarAngle=1.15;
   controls.minAzimuthAngle=-.6;
   controls.maxAzimuthAngle=1.05;
-  scene.add(new THREE.HemisphereLight(0xdce8d9,0x3e5846,1.4));
+  const hemisphere=new THREE.HemisphereLight(0xdce8d9,0x3e5846,1.4);
+  scene.add(hemisphere);
   const sunlight=new THREE.DirectionalLight(0xf1efd9,2.25);
   sunlight.position.set(-7,15,7);
   sunlight.castShadow=true;
@@ -87,6 +89,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   addGroundDetails(scene);
   addFocusDetails(scene);
   addDetailedDiorama(scene);
+  const lighting=createGardenLighting({scene,renderer,hemisphere,sunlight,fillLight,shadowMaterial:shadowFloor.material});
   const pond=garden.scene.getObjectByName('PondWater');
   if(pond?.isMesh){
     pond.material.dispose();
@@ -226,6 +229,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   reset();resize();
   return {
     setActive(value){if(!alive||failed)return;active=value;last=0;needsRender=true;schedule();},
+    setTimeOfDay(value){if(!alive||failed)return;lighting.setTimeOfDay(value);needsRender=true;schedule();},
     reset,
     focus(place,animate=true){const anchor=anchors[place];if(!anchor||!alive||failed)return;const target=anchor.clone().multiplyScalar(.5);const to=target.clone().add(new THREE.Vector3(8.5,10.5,14.5));if(animate){transition={start:performance.now(),from:camera.position.clone(),to,targetFrom:controls.target.clone(),targetTo:target};}else{transition=null;camera.position.copy(to);controls.target.copy(target);needsRender=true;}schedule();},
     dispose(){alive=false;cancelAnimationFrame(frame);observer.disconnect();visibilityObserver.disconnect();document.removeEventListener('visibilitychange',onVisibility);controls.dispose();const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(object=>{if(object.geometry)geometries.add(object.geometry);for(const material of [...(Array.isArray(object.material)?object.material:object.material?[object.material]:[]),...(object.customDepthMaterial?[object.customDepthMaterial]:[])]){materials.add(material);for(const value of Object.values(material))if(value?.isTexture)textures.add(value);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();},

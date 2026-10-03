@@ -49,7 +49,7 @@
 [data-theme='dark'] a:focus-visible,
 [data-theme='dark'] summary:focus-visible { outline-color: #d3e7a0; }
 
-/* The WebGL garden remains sunlit; only its surrounding page and controls change. */
+/* Page theme is independent of the garden's day/night lighting. */
 [data-theme='dark'] .garden-map {
   border-color: #607c67;
   box-shadow: 0 20px 55px #03090599;

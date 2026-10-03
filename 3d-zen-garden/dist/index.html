@@ -7,9 +7,9 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23111c20'/%3E%3Cpath d='M9 12h22M20 12v19' stroke='%23c6daac' stroke-width='4'/%3E%3C/svg%3E">
   <script src="./theme-init.js?v=1"></script>
   <script src="./language-init.js?v=1"></script>
-  <link rel="stylesheet" href="./garden.css?v=2"><link rel="stylesheet" href="./three-garden.css?v=19"><link rel="stylesheet" href="./theme.css?v=1"><link rel="stylesheet" href="./language.css?v=7">
+  <link rel="stylesheet" href="./garden.css?v=2"><link rel="stylesheet" href="./three-garden.css?v=20"><link rel="stylesheet" href="./theme.css?v=1"><link rel="stylesheet" href="./language.css?v=7">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
-  <script type="module" src="./main.js?v=three-23"></script>
+  <script type="module" src="./main.js?v=three-24"></script>
 </head>
 <body>
   <a class="skip-link" href="#destinations">Skip to portfolio navigation</a>
@@ -26,15 +26,8 @@
       <button class="place path" type="button" data-open="experience" aria-label="Open experience along the stepping stones"><span class="map-pin" aria-hidden="true">02</span><span class="place-label"><strong>My journey</strong><small>The stepping stones</small></span></button>
       <button class="place bamboo" type="button" data-open="about" aria-label="Open about me by the shishi-odoshi"><span class="map-pin" aria-hidden="true">03</span><span class="place-label"><strong>A little about me</strong><small>The shishi-odoshi</small></span></button>
       <button class="place pond" type="button" data-open="contact" aria-label="Open contact at the pond"><span class="map-pin" aria-hidden="true">05</span><span class="place-label"><strong>Let’s connect</strong><small>By the pond</small></span></button>
-      <div class="garden-flyout garden-navigation">
-        <button id="garden-menu-toggle" type="button" aria-expanded="false" aria-controls="garden-menu"><img class="yin-yang" src="./assets/yin-yang-reference.png" alt="" width="1254" height="1254" aria-hidden="true"><span class="navigation-caption">Explore portfolio</span></button>
-        <nav id="garden-menu" class="garden-menu-panel" aria-label="Portfolio destinations" hidden>
-          <button type="button" data-open="projects"><span aria-hidden="true">01</span><span>Selected work</span></button>
-          <button type="button" data-open="experience"><span aria-hidden="true">02</span><span>My journey</span></button>
-          <button type="button" data-open="about"><span aria-hidden="true">03</span><span>A little about me</span></button>
-          <button type="button" data-open="toolkit"><span aria-hidden="true">04</span><span>Skills & CV</span></button>
-          <button type="button" data-open="contact"><span aria-hidden="true">05</span><span>Let’s connect</span></button>
-        </nav>
+      <div class="garden-time-control">
+        <button id="garden-time-toggle" type="button" aria-pressed="false" title="Switch garden to night"><img class="yin-yang" src="./assets/yin-yang-reference.png" alt="" width="1254" height="1254" aria-hidden="true"><span class="navigation-caption">Day / Night</span></button>
       </div>
       <div class="scene-controls">
         <span class="scene-hint">Drag to look around · Scroll to zoom</span>

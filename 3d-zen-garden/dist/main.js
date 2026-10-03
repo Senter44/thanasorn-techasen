@@ -1,6 +1,7 @@
 import {createState, navigate, setView, toggleMotion, shouldAnimate} from './garden-state.mjs';
 import {resolveTheme, toggleTheme, themeButtonLabel} from './theme-state.mjs?v=1';
-import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=2';
+import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=3';
+import {toggleGardenTime} from './garden-lighting.mjs?v=1';
 const $ = selector => document.querySelector(selector);
 const languageSelect = $('#language-select');
 let language = resolveLanguage(document.documentElement.lang, navigator.language);
@@ -31,6 +32,7 @@ function applyLanguage(next) {
   languageSelect.value = next;
   applyTheme(document.documentElement.dataset.theme);
   syncMotion();
+  syncGardenTime();
   if (dialog.open) {
     $('#detail-title').textContent = localized(places[state.place].title);
     $('#detail-location').textContent = localized(places[state.place].location);
@@ -54,6 +56,18 @@ const dialog = $('#detail-dialog');
 const gardenMap = $('#garden-map');
 const physicsDialog = $('#physics-dialog');
 let garden = null;
+let gardenTime = 'day';
+const timeButton = $('#garden-time-toggle');
+function syncGardenTime() {
+  gardenMap.dataset.timeOfDay = gardenTime;
+  timeButton.setAttribute('aria-pressed', String(gardenTime === 'night'));
+  timeButton.title = localized(gardenTime === 'night' ? 'Switch garden to day' : 'Switch garden to night');
+  garden?.setTimeOfDay(gardenTime);
+}
+timeButton.addEventListener('click', () => {
+  gardenTime = toggleGardenTime(gardenTime);
+  syncGardenTime();
+});
 const motionButton = $('#garden-motion');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let state = createState(reducedMotion.matches);
@@ -66,33 +80,6 @@ const places = {
   toolkit: {title:'My toolkit.', location:'04 / THE PAVILION'},
   contact: {title:'Let’s connect.', location:'05 / BY THE POND'},
 };
-const flyouts = [...document.querySelectorAll('.garden-flyout')].map(root => {
-  const trigger = root.querySelector('button[aria-controls]');
-  const panel = document.getElementById(trigger.getAttribute('aria-controls'));
-  let pinned = false;
-  const setExpanded = expanded => {
-    panel.hidden = !expanded;
-    trigger.setAttribute('aria-expanded', String(expanded));
-  };
-  const close = () => { pinned = false; setExpanded(false); };
-  root.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') setExpanded(true); });
-  root.addEventListener('pointerleave', () => { if (!pinned) setExpanded(false); });
-  root.addEventListener('focusin', () => setExpanded(true));
-  root.addEventListener('focusout', event => {
-    if (!pinned && !root.contains(event.relatedTarget)) setExpanded(false);
-  });
-  trigger.addEventListener('click', () => { pinned = !pinned; setExpanded(pinned); });
-  root.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    close();
-    trigger.focus();
-    setExpanded(false);
-    event.preventDefault();
-    event.stopPropagation();
-  });
-  document.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(); });
-  return {root, close, open: () => setExpanded(true)};
-});
 applyLanguage(language);
 languageSelect.addEventListener('change', () => {
   applyLanguage(languageSelect.value);
@@ -131,14 +118,12 @@ dialog.addEventListener('click', event => {
 dialog.addEventListener('close', () => {
   state = navigate(state, null);
   document.body.classList.remove('reading');
-  flyouts.find(flyout => flyout.root.contains(opener))?.open();
   opener?.focus({preventScroll:true});
   syncMotion();
 });
 for (const [id, view] of [['map-view','map'], ['list-view','list']]) {
   $(`#${id}`).addEventListener('click', () => {
     state = setView(state, view);
-    flyouts.forEach(flyout => flyout.close());
     $('#garden-layout').hidden = view !== 'map';
     $('#quick-view').hidden = view !== 'list';
     $('#map-view').setAttribute('aria-pressed', String(view === 'map'));
@@ -175,15 +160,17 @@ function showSceneError(error) {
   garden = null;
   gardenMap.classList.remove('scene-loading');
   gardenMap.classList.add('scene-failed');
+  timeButton.disabled = true;
   $('#scene-status').hidden = false;
   $('#scene-status').textContent = localized(sceneFailureMessage);
   console.error('Garden rendering failed:', error);
 }
 gardenMap.classList.add('scene-loading');
-import('./scene.js?v=14').then(async ({createGarden}) => {
+import('./scene.js?v=15').then(async ({createGarden}) => {
   garden = await createGarden({canvas:$('#garden-canvas'),container:gardenMap,onSelect:place=>openPlace(place,document.querySelector(`.place[data-open="${place}"]`)),onError:showSceneError});
   gardenMap.classList.remove('scene-loading');
   gardenMap.classList.add('scene-ready');
+  syncGardenTime();
   $('#scene-status').hidden = true;
   syncMotion();
 }).catch(showSceneError);
