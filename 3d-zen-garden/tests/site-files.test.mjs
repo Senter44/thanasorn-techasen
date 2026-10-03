@@ -91,6 +91,7 @@ test('garden time updates on click and after scene loading, independently of mot
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
   const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
   assert.match(main, /timeButton\.addEventListener\('click'/);
+  assert.doesNotMatch(main, /^import .*garden-lighting/m, 'readable portfolio must not depend on loading WebGL modules');
   assert.match(main, /garden\?\.setTimeOfDay\(gardenTime\)/);
   assert.ok(main.indexOf('syncGardenTime();', main.indexOf('garden = await createGarden')) > 0);
   const setter = scene.match(/setTimeOfDay\(value\)\{([^}]+)\}/)?.[1];

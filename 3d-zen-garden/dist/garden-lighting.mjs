@@ -1,9 +1,5 @@
 import {PointLight} from './vendor/three.module.js';
 
-export function toggleGardenTime(time) {
-  return time === 'night' ? 'day' : 'night';
-}
-
 // Lighting is independent of the page theme, camera, and animation clock.
 export function createGardenLighting({scene, renderer, hemisphere, sunlight, fillLight, shadowMaterial}) {
   const lanterns = [];

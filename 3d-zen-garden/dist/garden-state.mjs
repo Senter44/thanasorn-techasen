@@ -11,6 +11,9 @@ export function setView(state, view) {
 export function toggleMotion(state) {
   return {...state, paused:!state.paused};
 }
+export function toggleGardenTime(time) {
+  return time === 'night' ? 'day' : 'night';
+}
 export function shouldAnimate(state, visible) {
   return visible && state.view === 'map' && !state.place && !state.paused;
 }

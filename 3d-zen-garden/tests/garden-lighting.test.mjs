@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.js';
-import {createGardenLighting, toggleGardenTime} from '../dist/garden-lighting.mjs';
+import {createGardenLighting} from '../dist/garden-lighting.mjs';
+import {toggleGardenTime} from '../dist/garden-state.mjs';
 
 function fixture(withLanterns = true) {
   const scene = new THREE.Scene();
