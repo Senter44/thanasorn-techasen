@@ -1,0 +1,18 @@
+{
+  "created": "2026-10-03",
+  "generator": "Built-in image_gen imagegen tool; reference-guided generation",
+  "reference": "User-supplied codex-clipboard-a26a842c-781c-4dd1-834e-ba7b2ab6ce26.png",
+  "role": "Surface pattern reference only; not a replacement of the supplied image",
+  "export": "512 x 512 JPEG, quality 92, resized for web delivery; original generated images retained",
+  "assets": [
+    {
+      "file": "dist/assets/materials/rose_granite_albedo_v1.jpg",
+      "prompt": "Use case: photorealistic-natural. Asset type: square seamless PBR albedo texture for a small 3D zen-garden stone. Image 1 is a STYLE REFERENCE only: use the pink granite pebble's mineral pattern, not its silhouette, UI wording or lighting. Generate an edge-to-edge flat orthographic scan of dry rose-pink granite. Pale dusty pink feldspar with clustered charcoal mica flecks and chalk-white quartz crystals, medium/coarse irregular interlocking mineral grains plus fine pores. About 20-30 prominent grain clusters across the tile, so its pattern remains readable on a small 3D object. Gentle larger cloudy patches, no directional veins. Neutral even cross-polarized light, no baked highlights, no shadows, no vignette. Genuine photoreal mineral detail, not noise sprayed over a flat color. Entire square filled by one continuous material, tileable in both directions. No stone outline, no objects, no UI, no letters, no labels, no borders, no watermark. Opaque background."
+    },
+    {
+      "file": "dist/assets/materials/golden_sandstone_albedo_v1.jpg",
+      "prompt": "Use case: photorealistic-natural. Asset type: square seamless PBR albedo texture for a small 3D zen-garden stone. Image 1 is a STYLE REFERENCE only: use the warm ochre/golden pebble's surface pattern, not its silhouette, UI wording or lighting. Generate an edge-to-edge flat orthographic scan of dry golden sandstone with creamy quartz mineral streaks. Honey ochre and warm rusty sand patches, 3-5 gently wavy irregular cream and umber mineral bands crossing horizontally, surrounded by coarse granular speckling and tiny dark natural pits. These are stone mineral layers, NOT wood grain, not smooth marble. Include both broad visible patterns and detailed grains so the pattern remains readable on a small 3D object. Neutral even cross-polarized light, no baked highlights, no shadows, no vignette. Genuine photoreal matte mineral surface. Entire square filled by one continuous material, tileable in both directions. No stone outline, no objects, no UI, no letters, no labels, no borders, no watermark. Opaque background."
+    }
+  ],
+  "integration": "Alternating station 01 stones only. Separate albedo and bump textures share each decoded image. Color maps are sRGB; bump maps are untagged data. Existing geometry, normal controls, navigation and remaining stations are unchanged."
+}

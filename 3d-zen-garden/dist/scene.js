@@ -7,6 +7,7 @@ import {addFocusDetails} from './focus-details.js?v=4';
 import {addDetailedDiorama} from './detail-diorama.js?v=2';
 import {applyPhotographicStone} from './photo-materials.js?v=3';
 import {replaceProjectStones} from './project-stones.mjs?v=2';
+import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=1';
 import {installTreeWind} from './tree-wind.mjs?v=4';
 
 const anchors = {
@@ -69,6 +70,11 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     await applyPhotographicStone(garden.scene);
   } catch (error) {
     console.warn('Photographic stone texture unavailable; using procedural surfaces.', error);
+  }
+  try {
+    await applyStackStonePatterns(garden.scene);
+  } catch (error) {
+    console.warn('Station 01 patterns unavailable; keeping warm procedural stone surfaces.', error);
   }
   garden.scene.traverse(object=>{
     if(!object.isMesh)return;
