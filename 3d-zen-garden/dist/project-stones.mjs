@@ -15,7 +15,7 @@ function mineralGrainTexture() {
       pixels.set([shade, shade, shade, 255], (y * size + x) * 4);
     }
   }
-  // Neutral quartz and dark mineral flecks let the rose/ochre albedo show
+  // Neutral quartz and dark mineral flecks let the sage/sand albedo show
   // through, without multiplying it by the old dark gray rock photograph.
   const texture = new THREE.DataTexture(pixels, size, size);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -87,11 +87,11 @@ export function replaceProjectStones(root) {
   stack.position.set(3, .12, -2);
   // Width, height, depth, horizontal offset, turn, and natural mineral tone.
   const stones = [
-    [1.88, .56, 1.31, -.02, .02, -.09, 0xd3aaa3],
-    [1.57, .48, 1.10, .045, -.015, .13, 0xe7b475],
-    [1.29, .43, .91, -.04, .025, -.16, 0xdcb7b2],
-    [1.02, .37, .75, .025, 0, .08, 0xedc08a],
-    [.70, .31, .53, -.015, -.005, -.11, 0xd7b0ac],
+    [1.88, .56, 1.31, -.02, .02, -.09, 0xbac3b1],
+    [1.57, .48, 1.10, .045, -.015, .13, 0xc7bea9],
+    [1.29, .43, .91, -.04, .025, -.16, 0xaab8a2],
+    [1.02, .37, .75, .025, 0, .08, 0xccc7b5],
+    [.70, .31, .53, -.015, -.005, -.11, 0xbfc9b6],
   ];
   const grain = mineralGrainTexture();
   let bottom = 0;

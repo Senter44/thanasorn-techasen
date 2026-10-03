@@ -6,8 +6,8 @@ import {detailGardenSurfaces,detailPondWater,addGroundDetails} from './scene-det
 import {addFocusDetails} from './focus-details.js?v=4';
 import {addDetailedDiorama} from './detail-diorama.js?v=2';
 import {applyPhotographicStone} from './photo-materials.js?v=3';
-import {replaceProjectStones} from './project-stones.mjs?v=2';
-import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=1';
+import {replaceProjectStones} from './project-stones.mjs?v=3';
+import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {installTreeWind} from './tree-wind.mjs?v=4';
 
 const anchors = {

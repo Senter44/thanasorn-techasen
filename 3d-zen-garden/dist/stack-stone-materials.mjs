@@ -2,6 +2,15 @@ import * as THREE from './vendor/three.module.js';
 
 const patternFiles = ['rose_granite_albedo_v1.jpg', 'golden_sandstone_albedo_v1.jpg'];
 
+// Grade only these albedo samples: preserve grain/vein contrast and the
+// original bump maps, while the material's sage/sand tone ties them to the garden.
+const mutedMapFragment = THREE.ShaderChunk.map_fragment.replace(
+  'diffuseColor *= sampledDiffuseColor;',
+  `float stoneLuminance = dot(sampledDiffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  sampledDiffuseColor.rgb = mix(vec3(stoneLuminance), sampledDiffuseColor.rgb, 0.1);
+  diffuseColor *= sampledDiffuseColor;`,
+);
+
 export async function applyStackStonePatterns(root, loadTexture = url => new THREE.TextureLoader().loadAsync(url)) {
   const stones = [];
   root.traverse(object => {
@@ -38,7 +47,10 @@ export async function applyStackStonePatterns(root, loadTexture = url => new THR
     const material = object.material;
     const pattern = patterns[index % patterns.length];
     if (material.map?.isDataTexture) replacedGrain.add(material.map);
-    material.color.set(0xffffff);
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', mutedMapFragment);
+    };
+    material.customProgramCacheKey = () => 'garden-stone-muted-v1';
     material.map = pattern.color;
     material.normalMap = null;
     material.bumpMap = pattern.relief;
