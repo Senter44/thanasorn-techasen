@@ -1,15 +1,20 @@
 import * as THREE from './vendor/three.module.js';
 import {rockRelief} from './surface-pattern.mjs';
 
-// An open neck at the bamboo basin widens into a pond on the garden's right side.
-const shore = new THREE.CatmullRomCurve3([
-  [1.82,-1.25],[1.94,-.72],[2.23,-.32],[2.52,.03],[2.73,.5],
-  [2.78,.95],[2.56,1.5],[2.48,2.1],[2.6,2.72],[2.95,3.28],
-  [3.55,3.67],[4.4,3.79],[5.28,3.51],[5.82,2.96],[5.98,2.15],
-  [5.66,1.4],[4.94,.97],[4.12,.77],[3.48,.51],[3.12,-.04],
-  [2.81,-.45],[2.42,-.86],[2.29,-1.25],
-].map(([x,z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
-const contour = shore.getPoints(192).slice(0, -1).map(p => new THREE.Vector2(p.x, p.z));
+// Preserve a true oval: only a small upper-left arc opens into the stream.
+const ellipse = new THREE.EllipseCurve(4.25, 2.45, 1.85, 1.25, -2.2, -1.86, true);
+const leftBank = new THREE.SplineCurve([
+  ...[[1.82,-1.25],[1.94,-.72],[2.23,-.32],[2.52,.03],[2.73,.5],[2.95,1.03]].map(p => new THREE.Vector2(...p)),
+  ellipse.getPoint(0),
+]);
+const rightBank = new THREE.SplineCurve([
+  ellipse.getPoint(1),
+  ...[[3.48,.51],[3.12,-.04],[2.81,-.45],[2.42,-.86],[2.29,-1.25]].map(p => new THREE.Vector2(...p)),
+]);
+const shore = new THREE.CurvePath();
+shore.add(leftBank); shore.add(ellipse); shore.add(rightBank);
+shore.add(new THREE.LineCurve(rightBank.getPoint(1), leftBank.getPoint(0)));
+const contour = [...leftBank.getPoints(24).slice(0, -1), ...ellipse.getPoints(128).slice(0, -1), ...rightBank.getPoints(24)];
 const controllers = new WeakMap();
 
 export function waterwayOutline() {
@@ -85,7 +90,7 @@ function addBanks(group, sourceMaterial) {
   const material = sourceMaterial?.isMeshStandardMaterial ? sourceMaterial.clone() : new THREE.MeshStandardMaterial();
   material.color.setHex(0xffffff);
   material.roughness = .98;
-  const points = shore.getSpacedPoints(78).slice(0, -1).filter(p => p.z > -1.08);
+  const points = shore.getSpacedPoints(78).slice(0, -1).filter(p => p.y > -1.08).map(p => new THREE.Vector3(p.x, 0, p.y));
   const rocks = new THREE.InstancedMesh(geometry, material, points.length);
   rocks.name = 'PondConnectedBank';
   rocks.castShadow = rocks.receiveShadow = true;

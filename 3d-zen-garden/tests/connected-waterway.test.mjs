@@ -154,7 +154,7 @@ test('missing fountain assets leave the garden untouched', () => {
 
 test('the waterway is built after the station swap and updated only with scene motion', () => {
   const source = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
-  assert.match(source, /connected-waterway\.mjs\?v=1/);
+  assert.match(source, /connected-waterway\.mjs\?v=2/);
   assert.ok(source.indexOf('addConnectedWaterway({scene,pond,basin,selectable})') > source.indexOf('swapGardenStations(scene)'));
   assert.match(source, /waterway\?\.setTime\(elapsed\)/);
 });
