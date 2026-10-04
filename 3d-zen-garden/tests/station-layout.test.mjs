@@ -14,7 +14,7 @@ test('station 01 and 03 anchors exchange sides while the other stations stay put
   assert.deepEqual(stationAnchors.about, [3, 2.3, -2]);
   assert.deepEqual(stationAnchors.experience, [0, .25, .3]);
   assert.deepEqual(stationAnchors.toolkit, [-4, 2.2, -2]);
-  assert.deepEqual(stationAnchors.contact, [5.25, .35, 2.6]);
+  assert.deepEqual(stationAnchors.contact, [4.55, .35, 2.6], '05 follows the narrowed oval shoreline');
 });
 
 test('station landscaping moves by the same offset without losing its variation', () => {
@@ -102,7 +102,7 @@ test('relocation respects transformed parent coordinates and tolerates an empty 
 test('live scene moves fountain parts before animation and uses relocated label/focus anchors', () => {
   const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
   const details = readFileSync(new URL('../dist/scene-details.js', import.meta.url), 'utf8');
-  assert.match(scene, /station-layout\.mjs\?v=1/);
+  assert.match(scene, /station-layout\.mjs\?v=2/);
   assert.match(scene, /Object\.entries\(stationAnchors\)/);
   assert.match(scene, /fountain\.name\s*=\s*'AboutFountain'/);
   assert.match(scene, /fountain\.add\(bambooRoot\)/);
