@@ -104,6 +104,34 @@ test('gentle flow follows the existing animation clock and adds no lights or ren
   assert.equal(f.scene.children.filter(o => o.isLight).length, 0);
 });
 
+test('real raycasts still distinguish station 03 from the expanded station 05 water', () => {
+  const f = fixture();
+  addConnectedWaterway(f);
+  f.scene.updateMatrixWorld(true);
+  const down = new THREE.Vector3(0, -1, 0);
+  const pondHit = new THREE.Raycaster(new THREE.Vector3(4, 10, 2.5), down).intersectObjects(f.selectable, false)[0];
+  const basinHit = new THREE.Raycaster(new THREE.Vector3(2.97, 10, -2), down).intersectObjects(f.selectable, false)[0];
+  assert.equal(pondHit?.object.userData.destination, 'contact');
+  assert.equal(basinHit?.object.userData.destination, 'about');
+  assert.equal(new THREE.Raycaster(new THREE.Vector3(1.35, 10, 1.92), down).intersectObjects(f.selectable, false).length, 0);
+});
+
+test('only channel ferns are hidden and missing decorative bridge/material assets are optional', () => {
+  const f = fixture();
+  f.bridge.removeFromParent();
+  f.bank.material = new THREE.MeshBasicMaterial();
+  const planting = new THREE.Group(); planting.name = 'Focus03_BambooBasin'; f.scene.add(planting);
+  const fern = new THREE.Mesh(new THREE.BoxGeometry(.1, .2, .1)); fern.position.set(2.85, .1, 0);
+  const bankFern = fern.clone(); bankFern.position.set(5, .1, -.5); planting.add(fern, bankFern);
+  const gravel = new THREE.InstancedMesh(new THREE.BoxGeometry(.05, .05, .05), new THREE.MeshStandardMaterial(), 1);
+  gravel.setMatrixAt(0, new THREE.Matrix4().makeTranslation(6, .02, 0)); f.scene.add(gravel);
+  const result = addConnectedWaterway(f);
+  assert.equal(fern.visible, false);
+  assert.equal(bankFern.visible, true);
+  assert.equal(gravel.count, 1);
+  assert.ok(result.group.getObjectByName('PondConnectedBank').material.isMeshStandardMaterial);
+});
+
 test('missing fountain assets leave the garden untouched', () => {
   const f = fixture();
   assert.equal(addConnectedWaterway({...f, basin: null}), null);
