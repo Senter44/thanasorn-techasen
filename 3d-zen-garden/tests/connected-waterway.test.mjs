@@ -13,19 +13,20 @@ function fixture() {
   const basin = new THREE.Mesh(new THREE.TorusGeometry(.92, .18, 12, 48), new THREE.MeshStandardMaterial());
   basin.rotation.x = Math.PI / 2; basin.position.set(2.05, .23, -2); basin.userData.destination = 'about'; scene.add(basin);
   const bridge = new THREE.Group(); bridge.name = 'DetailedPondBridge'; scene.add(bridge);
+  const details = new THREE.Group(); details.name = 'Focus05_Pond'; scene.add(details);
   const path = new THREE.Group(); path.name = 'DetailedJourneyPath'; scene.add(path);
   const lanterns = new THREE.Group(); lanterns.name = 'CornerStoneLanterns'; scene.add(lanterns);
   const selectable = [pond, bank, basin];
-  return {scene, pond, bank, basin, bridge, path, lanterns, selectable};
+  return {scene, pond, bank, basin, bridge, details, path, lanterns, selectable};
 }
 
-test('the enlarged pond and curved stream form one outline clear of the stepping path', () => {
+test('the long oval connects the basin and bridge while staying clear of the stepping path', () => {
   const outline = waterwayOutline();
   assert.ok(outline.length >= 100);
   assert.ok(Math.abs(THREE.ShapeUtils.area(outline)) > 8, 'larger than the original small pond');
   assert.ok(Math.abs(THREE.ShapeUtils.area(outline)) < 15, 'retain garden green space');
   assert.ok(outline.every(p => p.x > 1.65 && p.x < 6.3 && p.y > -1.5 && p.y < 4));
-  for (const [x, z] of [[2.05,-1.2],[2.35,-.55],[2.85,0],[3.3,.65],[4,1.4],[4,2.5],[4.5,3.3]]) {
+  for (const [x, z] of [[2.05,-1.2],[2.35,-.55],[2.85,0],[3.3,.65],[4,1.4],[4,2.5],[4,3.3]]) {
     assert.equal(isInWaterway(x, z), true, `continuous water at ${x},${z}`);
   }
   for (const [x, z] of [[.95,1.16],[1.35,1.92],[1.2,2.77],[.63,3.53]]) {
@@ -47,15 +48,16 @@ test('the channel descends continuously from the raised bamboo basin to the pond
   }
 });
 
-test('the main pond follows a true ellipse apart from its small stream inlet', () => {
-  const pondShore = waterwayOutline().filter(p => p.y >= 1.5);
-  assert.ok(pondShore.length > 60);
-  for (const point of pondShore) {
-    const radius = ((point.x - 4.25) / 1.85) ** 2 + ((point.y - 2.45) / 1.25) ** 2;
+test('the whole water body is one lengthwise ellipse, without a narrow neck or wide lower bulb', () => {
+  const c = Math.cos(-.38), s = Math.sin(-.38);
+  for (const point of waterwayOutline()) {
+    const dx = point.x - 3.15, dz = point.y - 1;
+    const radius = ((c * dx + s * dz) / 1.05) ** 2 + ((-s * dx + c * dz) / 2.65) ** 2;
     assert.ok(Math.abs(radius - 1) < .002, `oval shoreline at ${point.x},${point.y}`);
   }
-  assert.equal(isInWaterway(4.25, 2.45), true);
-  assert.equal(isInWaterway(4.25, 3.8), false);
+  for (const x of [2, 2.5, 3, 3.5]) assert.equal(isInWaterway(x, 0), true, 'open oval water replaces the skinny stream');
+  assert.equal(isInWaterway(5.5, 2.45), false, 'remove the old wide lower lobe');
+  assert.equal(isInWaterway(4, 3.8), false);
 });
 
 test('old closed pond edges are hidden and replaced by a connected, selectable water surface', () => {
@@ -79,10 +81,42 @@ test('old closed pond edges are hidden and replaced by a connected, selectable w
   assert.equal(f.path.visible, true);
   assert.deepEqual(f.path.position.toArray(), [0, 0, 0]);
   assert.equal(f.lanterns.visible, true);
-  assert.ok(f.bridge.scale.x > 1, 'the original bridge reaches the wider banks');
+  f.scene.updateMatrixWorld(true);
+  const bridgeEnds = [3.02, 4.98].map(x => f.bridge.localToWorld(new THREE.Vector3(x, 0, 3.03)));
+  assert.ok(bridgeEnds.every(p => !isInWaterway(p.x, p.z)), 'both bridge ends rest on the banks');
+  assert.ok(bridgeEnds[0].distanceTo(bridgeEnds[1]) < 2, 'the bridge fits the narrower pond');
+  assert.ok(isInWaterway(...[new THREE.Vector3(4, 0, 3.03).applyMatrix4(f.bridge.matrixWorld)].flatMap(p => [p.x, p.z])));
   const count = f.scene.children.length;
   assert.equal(addConnectedWaterway(f), result);
   assert.equal(f.scene.children.length, count);
+});
+
+test('water plants and all animated flow stay inside the new oval', () => {
+  const f = fixture();
+  const result = addConnectedWaterway(f);
+  f.scene.updateMatrixWorld(true);
+  for (const [x,z,r] of [[4.48,2.15,.18],[4.83,2.02,.145],[5.01,2.37,.16],[4.3,2.83,.12],[3.45,2.32,.22]]) {
+    for (let a = 0; a < Math.PI * 2; a += .3) {
+      const p = f.details.localToWorld(new THREE.Vector3(x + Math.cos(a) * r, .1, z + Math.sin(a) * r));
+      assert.equal(isInWaterway(p.x, p.z), true, 'lilies and flower must float on water, not sand');
+    }
+  }
+  for (let time = 0; time < 10; time += .5) {
+    result.setTime(time);
+    result.group.children.filter(o => o.isLine).forEach(line => {
+      const p = line.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) assert.equal(isInWaterway(p.getX(i), p.getZ(i)), true);
+    });
+  }
+});
+
+test('water triangles sample the gentle slope instead of stretching across the entire pond', () => {
+  const {water} = addConnectedWaterway(fixture());
+  const p = water.geometry.attributes.position, indices = water.geometry.index.array;
+  for (let i = 0; i < indices.length; i += 3) {
+    const z = [...indices.slice(i, i + 3)].map(index => p.getZ(index));
+    assert.ok(Math.max(...z) - Math.min(...z) < .4, 'tessellate the water slope so flow and plants stay above it');
+  }
 });
 
 test('grass is cleared only from the water footprint, with other instances and colors preserved', () => {
@@ -154,7 +188,7 @@ test('missing fountain assets leave the garden untouched', () => {
 
 test('the waterway is built after the station swap and updated only with scene motion', () => {
   const source = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
-  assert.match(source, /connected-waterway\.mjs\?v=2/);
+  assert.match(source, /connected-waterway\.mjs\?v=3/);
   assert.ok(source.indexOf('addConnectedWaterway({scene,pond,basin,selectable})') > source.indexOf('swapGardenStations(scene)'));
   assert.match(source, /waterway\?\.setTime\(elapsed\)/);
 });
