@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
 import {rockRelief} from './surface-pattern.mjs';
 
-// One lengthwise oval spans the basin lip and bridge, with no separate stream neck.
-const pondCenter = new THREE.Vector2(3.15, 1);
-const shore = new THREE.EllipseCurve(pondCenter.x, pondCenter.y, 1.05, 2.65, 0, Math.PI * 2, false, -.38);
+// One closed oval replaces both the bamboo basin and the lower pond.
+const pondCenter = new THREE.Vector2(3.03, .35);
+const shore = new THREE.EllipseCurve(pondCenter.x, pondCenter.y, 1.15, 3.25, 0, Math.PI * 2, false, -.34);
 const contour = shore.getPoints(128).slice(0, -1);
 const controllers = new WeakMap();
 
@@ -20,14 +20,12 @@ export function isInWaterway(x, z) {
   return inside;
 }
 
-export function waterwayHeight(z) {
-  const t = THREE.MathUtils.clamp((z + 1.2) / 1.8, 0, 1);
-  return .083 + .117 * (1 - t * t * (3 - 2 * t));
+export function waterwayHeight() {
+  return .14;
 }
 
 function waterGeometry() {
-  // Concentric rings sample the shallow inlet slope; large outline-only triangles
-  // would interpolate above the lilies and flowing highlights in the pond center.
+  // A regular surface mesh keeps the oval and its water texture evenly sampled.
   const positions = [], uv = [], indices = [];
   const addPoint = (x, z) => {positions.push(x, waterwayHeight(z), z); uv.push(x * .24, z * .24);};
   addPoint(pondCenter.x, pondCenter.y);
@@ -94,8 +92,7 @@ function addBanks(group, sourceMaterial) {
   const material = sourceMaterial?.isMeshStandardMaterial ? sourceMaterial.clone() : new THREE.MeshStandardMaterial();
   material.color.setHex(0xffffff);
   material.roughness = .98;
-  // Leave the overlapping basin lip open; stones trace the rest of the oval.
-  const points = shore.getSpacedPoints(64).slice(0, -1).filter(p => Math.hypot(p.x - 2.05, p.y + 2) > 1.12).map(p => new THREE.Vector3(p.x, 0, p.y));
+  const points = shore.getSpacedPoints(72).slice(0, -1).map(p => new THREE.Vector3(p.x, 0, p.y));
   const rocks = new THREE.InstancedMesh(geometry, material, points.length);
   rocks.name = 'PondConnectedBank';
   rocks.castShadow = rocks.receiveShadow = true;
@@ -147,7 +144,7 @@ function addFlow(group) {
   });
 }
 
-export function addConnectedWaterway({scene, pond, basin, selectable}) {
+export function addConnectedWaterway({scene, pond, basin, basinWater, selectable}) {
   if (!pond?.isMesh || !basin?.isMesh) return null;
   if (controllers.has(scene)) return controllers.get(scene);
   scene.updateMatrixWorld(true);
@@ -159,6 +156,10 @@ export function addConnectedWaterway({scene, pond, basin, selectable}) {
     }
   });
   const oldBank = oldMeshes.find(object => object !== pond && !/moss/i.test(object.name));
+  // Keep the old geometry for normal scene disposal, but remove both circular
+  // basin pieces from rendering and picking. The bamboo rig remains untouched.
+  oldMeshes.push(basin);
+  if (basinWater?.isMesh) oldMeshes.push(basinWater);
   for (const object of oldMeshes) object.visible = false;
   const hidden = new Set(oldMeshes);
   for (let i = selectable.length - 1; i >= 0; i--) if (hidden.has(selectable[i])) selectable.splice(i, 1);
@@ -180,14 +181,10 @@ export function addConnectedWaterway({scene, pond, basin, selectable}) {
   const banks = addBanks(group, oldBank?.material);
   selectable.push(water, banks);
 
-  // Open the front of the existing torus, retaining its original transform/material.
-  const rim = new THREE.TorusGeometry(.92, .18, 12, 48, Math.PI * 2 - 1);
-  rim.rotateZ(Math.PI / 2 - .3 + .5);
-  basin.geometry.dispose(); basin.geometry = rim;
   const bridge = scene.getObjectByName('DetailedPondBridge');
   if (bridge) {bridge.scale.x = .85; bridge.position.x = 3.82 - 4 * .85;}
   const pondDetails = scene.getObjectByName('Focus05_Pond');
-  if (pondDetails) {pondDetails.scale.x = .55; pondDetails.position.x = 1.57;}
+  if (pondDetails) {pondDetails.scale.x = .55; pondDetails.position.set(1.57, .06, 0);}
   const setTime = addFlow(group);
   setTime(0);
   scene.add(group);
