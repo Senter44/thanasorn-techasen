@@ -10,7 +10,8 @@ test('four compact lanterns rest on the sand, one inside each garden corner', ()
   assert.equal(group.children.length, 4);
   const quadrants = new Set();
   for (const lantern of group.children) {
-    const bounds = new THREE.Box3().setFromObject(lantern);
+    // Measure actual vertices, not the rotated square roof's expanded local AABB.
+    const bounds = new THREE.Box3().setFromObject(lantern, true);
     const size = bounds.getSize(new THREE.Vector3());
     quadrants.add(`${Math.sign(lantern.position.x)},${Math.sign(lantern.position.z)}`);
     assert.ok(Math.abs(lantern.position.x) >= 6.7 && Math.abs(lantern.position.z) >= 3.7);

@@ -6,17 +6,18 @@ export function createGardenLighting({scene, renderer, hemisphere, sunlight, fil
   const papers = new Map();
   scene.updateMatrixWorld(true);
   scene.traverse(object => {
-    if (object.name !== 'LanternWarmPaper' || !object.isMesh) return;
+    const corner = object.name === 'CornerLanternWarmCore';
+    if (!object.isMesh || (!corner && object.name !== 'LanternWarmPaper')) return;
     const material = object.material;
     papers.set(material, {emissive: material.emissive.clone(), intensity: material.emissiveIntensity});
-    const light = new PointLight(0xffbc70, 0, 4.5, 2);
-    light.name = 'PavilionLanternLight';
+    const light = new PointLight(0xffbc70, 0, corner ? 3.2 : 4.5, 2);
+    light.name = corner ? 'CornerLanternLight' : 'PavilionLanternLight';
     object.getWorldPosition(light.position);
-    light.position.y -= .15;
-    // Two small unshadowed lights keep the night garden economical on mobile.
-    lanterns.push(light);
+    light.position.y -= corner ? 0 : .15;
+    // Small, finite-range lights avoid extra shadow passes on mobile.
+    lanterns.push({light, intensity: corner ? 3.5 : 5});
   });
-  for (const light of lanterns) scene.add(light);
+  for (const {light} of lanterns) scene.add(light);
 
   function setTimeOfDay(time) {
     const night = time === 'night';
@@ -34,9 +35,9 @@ export function createGardenLighting({scene, renderer, hemisphere, sunlight, fil
       if (night) material.emissive.setHex(0xffb561);
       material.emissiveIntensity = night ? 1.6 : day.intensity;
     }
-    for (const light of lanterns) {
+    for (const {light, intensity} of lanterns) {
       light.visible = night;
-      light.intensity = night ? 5 : 0;
+      light.intensity = night ? intensity : 0;
     }
   }
   setTimeOfDay('day');

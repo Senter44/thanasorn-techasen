@@ -9,7 +9,8 @@ import {applyPhotographicStone} from './photo-materials.js?v=3';
 import {replaceProjectStones} from './project-stones.mjs?v=3';
 import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {installTreeWind} from './tree-wind.mjs?v=4';
-import {createGardenLighting} from './garden-lighting.mjs?v=1';
+import {createGardenLighting} from './garden-lighting.mjs?v=2';
+import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
 
 const anchors = {
   toolkit:new THREE.Vector3(-4,2.2,-2),
@@ -89,6 +90,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   addGroundDetails(scene);
   addFocusDetails(scene);
   addDetailedDiorama(scene);
+  addCornerLanterns(scene);
   const lighting=createGardenLighting({scene,renderer,hemisphere,sunlight,fillLight,shadowMaterial:shadowFloor.material});
   const pond=garden.scene.getObjectByName('PondWater');
   if(pond?.isMesh){
