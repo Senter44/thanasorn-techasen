@@ -47,6 +47,17 @@ test('the channel descends continuously from the raised bamboo basin to the pond
   }
 });
 
+test('the main pond follows a true ellipse apart from its small stream inlet', () => {
+  const pondShore = waterwayOutline().filter(p => p.y >= 1.5);
+  assert.ok(pondShore.length > 60);
+  for (const point of pondShore) {
+    const radius = ((point.x - 4.25) / 1.85) ** 2 + ((point.y - 2.45) / 1.25) ** 2;
+    assert.ok(Math.abs(radius - 1) < .002, `oval shoreline at ${point.x},${point.y}`);
+  }
+  assert.equal(isInWaterway(4.25, 2.45), true);
+  assert.equal(isInWaterway(4.25, 3.8), false);
+});
+
 test('old closed pond edges are hidden and replaced by a connected, selectable water surface', () => {
   const f = fixture();
   const result = addConnectedWaterway(f);
