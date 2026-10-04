@@ -6,7 +6,7 @@ export const stationAnchors = Object.freeze({
   projects: Object.freeze([-4, 2.75, 2.7]),
   experience: Object.freeze([0, .25, .3]),
   about: Object.freeze([3, 2.3, -2]),
-  contact: Object.freeze([5.25, .35, 2.6]),
+  contact: Object.freeze([4.55, .35, 2.6]),
 });
 
 export function relocateStationPoint(station, point) {

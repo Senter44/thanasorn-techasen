@@ -11,8 +11,8 @@ import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {installTreeWind} from './tree-wind.mjs?v=4';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
 import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
-import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=1';
-import {addConnectedWaterway} from './connected-waterway.mjs?v=2';
+import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=2';
+import {addConnectedWaterway} from './connected-waterway.mjs?v=3';
 import {faceBambooTowardCamera} from './bamboo-orientation.mjs?v=1';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
