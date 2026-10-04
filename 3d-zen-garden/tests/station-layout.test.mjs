@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from '../dist/vendor/three.module.js';
-import {stationAnchors, relocateStationPoint, swapGardenStations} from '../dist/station-layout.mjs';
+import {stationAnchors, relocateStationPoint, swapGardenStations} from '../dist/station-layout.mjs?v=1';
 import {gardenGroundcoverPlan} from '../dist/detail-layout.mjs';
 import {pickDestination} from '../dist/garden-math.mjs';
 

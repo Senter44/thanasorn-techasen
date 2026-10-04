@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {bridgePlankPlan, gardenGroundcoverPlan, gardenMeadowPlan, roofTilePlan, scatterEllipse} from './detail-layout.mjs?v=2';
+import {bridgePlankPlan, gardenGroundcoverPlan, gardenMeadowPlan, roofTilePlan, scatterEllipse} from './detail-layout.mjs?v=3';
 
 const leafColors = [0x52754b, 0x618257, 0x789366, 0x667b50, 0x597963].map(color => new THREE.Color(color));
 const slateColors = [0x52695d, 0x5d715f, 0x6b7865, 0x4b635b, 0x76816b, 0x586d64, 0x657766].map(color => new THREE.Color(color));

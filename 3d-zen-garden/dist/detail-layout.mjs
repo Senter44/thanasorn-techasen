@@ -1,3 +1,5 @@
+import {relocateStationPoint} from './station-layout.mjs?v=1';
+
 const roofProfile = [
   [-4.08, 2.91], [-3.77, 2.86], [-3.43, 2.91], [-3.10, 3.04],
   [-2.75, 3.23], [-2.38, 3.44], [-2.0, 3.63], [-1.62, 3.44],
@@ -57,13 +59,14 @@ export function scatterEllipse({seed, count, x, z, radiusX, radiusZ, inner = 0})
 
 export function gardenGroundcoverPlan() {
   const journeyStones = [[-2.30,-.12],[-1.48,.22],[-.68,.52],[.20,.72],[.95,1.16],[1.35,1.92],[1.20,2.77],[.63,3.53],[-.14,4.03]];
-  return {
+  const plan = {
     projects: scatterEllipse({seed: 101, count: 60, x: 3, z: -2, radiusX: 1.85, radiusZ: 1.25, inner: .69}),
     experience: journeyStones.flatMap(([x,z], index) => scatterEllipse({seed: 303 + index * 17, count: 5, x, z, radiusX: .63, radiusZ: .3, inner: .8})),
     about: scatterEllipse({seed: 509, count: 48, x: -4, z: 2.6, radiusX: 1.9, radiusZ: 1.55, inner: .68}),
     toolkit: scatterEllipse({seed: 709, count: 56, x: -4, z: -2, radiusX: 2.6, radiusZ: 1.85, inner: .84}),
     contact: scatterEllipse({seed: 907, count: 55, x: 4, z: 2.5, radiusX: 2.1, radiusZ: 1.45, inner: .82}),
   };
+  return Object.fromEntries(Object.entries(plan).map(([station, points]) => [station, points.map(point => relocateStationPoint(station, point))]));
 }
 
 export function gardenMeadowPlan() {

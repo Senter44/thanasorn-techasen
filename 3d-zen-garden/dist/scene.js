@@ -2,23 +2,18 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './garden-math.mjs';
-import {detailGardenSurfaces,detailPondWater,addGroundDetails} from './scene-details.js?v=4';
+import {detailGardenSurfaces,detailPondWater,addGroundDetails} from './scene-details.js?v=5';
 import {addFocusDetails} from './focus-details.js?v=4';
-import {addDetailedDiorama} from './detail-diorama.js?v=2';
+import {addDetailedDiorama} from './detail-diorama.js?v=3';
 import {applyPhotographicStone} from './photo-materials.js?v=3';
 import {replaceProjectStones} from './project-stones.mjs?v=3';
 import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {installTreeWind} from './tree-wind.mjs?v=4';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
 import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
+import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=1';
 
-const anchors = {
-  toolkit:new THREE.Vector3(-4,2.2,-2),
-  projects:new THREE.Vector3(3,2.75,-2),
-  experience:new THREE.Vector3(0,.25,.3),
-  about:new THREE.Vector3(-4,2.3,2.7),
-  contact:new THREE.Vector3(5.25,.35,2.6),
-};
+const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
 
 export async function createGarden({canvas,container,onSelect,onError}) {
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});
@@ -100,6 +95,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     pond.castShadow=false;
   }
 
+  const fountain=new THREE.Group();fountain.name='AboutFountain';scene.add(fountain);
   const bambooRoot=bambooAsset.scene;
   const bamboo=bambooRoot.getObjectByName('Bamboo');
   const pivot=new THREE.Group();pivot.position.set(42,18,-28);bambooRoot.add(pivot);
@@ -112,14 +108,14 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     object.castShadow=true;object.receiveShadow=true;
     object.userData.destination='about';selectable.push(object);
   });
-  scene.add(bambooRoot);
+  fountain.add(bambooRoot);
   const outlet=new THREE.Object3D();outlet.position.set(-3.4425,0,4.05);bamboo?.add(outlet);
   const feeder=new THREE.Object3D();feeder.position.set(26.984942,18,-43.425182);bambooRoot.add(feeder);
   const stoneMaterial=new THREE.MeshStandardMaterial({color:0x68796a,roughness:.95});
   const basin=new THREE.Mesh(new THREE.TorusGeometry(.92,.18,12,48),stoneMaterial);
-  basin.rotation.x=Math.PI/2;basin.position.set(-4.95,.23,2.7);basin.castShadow=true;basin.receiveShadow=true;scene.add(basin);
+  basin.rotation.x=Math.PI/2;basin.position.set(-4.95,.23,2.7);basin.castShadow=true;basin.receiveShadow=true;fountain.add(basin);
   const basinWater=new THREE.Mesh(new THREE.CircleGeometry(.89,40),new THREE.MeshPhysicalMaterial({color:0x567f6e,roughness:.16,metalness:.2,clearcoat:1}));
-  basinWater.rotation.x=-Math.PI/2;basinWater.position.copy(basin.position);basinWater.position.y=.2;scene.add(basinWater);
+  basinWater.rotation.x=-Math.PI/2;basinWater.position.copy(basin.position);basinWater.position.y=.2;fountain.add(basinWater);
   const waterMaterial=new THREE.MeshPhysicalMaterial({color:0xc4e4df,roughness:.08,metalness:0,transparent:true,opacity:.57,clearcoat:1,side:THREE.DoubleSide,depthWrite:false});
   function makeStream(){
     const geometry=new THREE.BufferGeometry();
@@ -133,8 +129,10 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   const rings=[];
   for(let i=0;i<3;i++){
     const mesh=new THREE.Mesh(new THREE.RingGeometry(.14,.15,40),new THREE.MeshBasicMaterial({color:0xd6e9d6,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false}));
-    mesh.rotation.x=-Math.PI/2;mesh.position.set(-4.95,.212+i*.001,2.7);scene.add(mesh);rings.push(mesh);
+    mesh.rotation.x=-Math.PI/2;mesh.position.set(-4.95,.212+i*.001,2.7);fountain.add(mesh);rings.push(mesh);
   }
+  swapGardenStations(scene);
+  // Streams remain in world space and follow the relocated feeder/spout each frame.
   function updateStream(mesh,a,b,radius,time){
     const positions=mesh.geometry.attributes.position;
     for(let ring=0;ring<=10;ring++){

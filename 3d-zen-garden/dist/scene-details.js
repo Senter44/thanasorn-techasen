@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {sampleSurface, rockRelief} from './surface-pattern.mjs';
+import {stationAnchors} from './station-layout.mjs?v=1';
 
 function randomGenerator(seed) {
   let value = seed >>> 0;
@@ -162,10 +163,12 @@ export function detailPondWater(pond) {
 
 function openSand(x, z) {
   const inside = Math.abs(x) < 7.35 && Math.abs(z) < 4.4;
-  const projects = ((x - 3) / 2.3) ** 2 + ((z + 2) / 1.75) ** 2 < 1;
+  const [projectsX, , projectsZ] = stationAnchors.projects;
+  const [bambooX, , bambooZ] = stationAnchors.about;
+  const projects = ((x - projectsX) / 2.3) ** 2 + ((z - projectsZ) / 1.75) ** 2 < 1;
   const pond = ((x - 4) / 2.05) ** 2 + ((z - 2.5) / 1.65) ** 2 < 1;
   const pavilion = x > -6.5 && x < -1.5 && z > -3.85 && z < -.1;
-  const bamboo = x > -5.7 && x < -2.25 && z > 1.05 && z < 4.25;
+  const bamboo = x > bambooX - 1.7 && x < bambooX + 1.75 && z > bambooZ - 1.65 && z < bambooZ + 1.55;
   return inside && !projects && !pond && !pavilion && !bamboo;
 }
 
