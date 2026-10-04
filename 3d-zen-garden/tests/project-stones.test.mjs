@@ -161,6 +161,6 @@ test('station 01 is replaced before materials and raycast registration; returnin
   assert.match(photo, /if\s*\(!stackStone\)\s*material\.map = texture\.color/);
   assert.match(scene, /photo-materials\.js\?v=3/);
   assert.match(scene, /project-stones\.mjs\?v=3/);
-  assert.match(main, /scene\.js\?v=17/);
-  assert.match(html, /main\.js\?v=three-28/);
+  assert.match(main, /scene\.js\?v=18/);
+  assert.match(html, /main\.js\?v=three-29/);
 });

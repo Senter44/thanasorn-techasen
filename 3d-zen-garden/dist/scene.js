@@ -12,6 +12,7 @@ import {installTreeWind} from './tree-wind.mjs?v=4';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
 import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
 import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=1';
+import {addConnectedWaterway} from './connected-waterway.mjs?v=1';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
 
@@ -132,6 +133,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     mesh.rotation.x=-Math.PI/2;mesh.position.set(-4.95,.212+i*.001,2.7);fountain.add(mesh);rings.push(mesh);
   }
   swapGardenStations(scene);
+  const waterway=addConnectedWaterway({scene,pond,basin,selectable});
   // Streams remain in world space and follow the relocated feeder/spout each frame.
   function updateStream(mesh,a,b,radius,time){
     const positions=mesh.geometry.attributes.position;
@@ -188,6 +190,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     }
     if(active||needsRender){
       treeWind?.setTime(elapsed);
+      waterway?.setTime(elapsed);
       const cycle=fountainCycle(elapsed);pivot.rotation.y=cycle.angle;bambooRoot.updateMatrixWorld(true);
       outlet.getWorldPosition(mouth);feeder.getWorldPosition(start);
       end.set(start.x,Math.max(.35,mouth.y+.04),start.z);
