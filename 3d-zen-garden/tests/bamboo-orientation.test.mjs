@@ -54,5 +54,5 @@ test('orientation is wired after placement and pour drift follows the turned rig
   const source = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
   assert.match(source, /bamboo-orientation\.mjs\?v=1/);
   assert.ok(source.indexOf('faceBambooTowardCamera(bambooRoot,basin)') > source.indexOf('swapGardenStations(scene)'));
-  assert.match(source, /mouth\.x\+pourOffset\.x,\.23,mouth\.z\+pourOffset\.z/);
+  assert.match(source, /mouth\.x\+pourOffset\.x,waterwayHeight\(mouth\.z\+pourOffset\.z\),mouth\.z\+pourOffset\.z/);
 });
