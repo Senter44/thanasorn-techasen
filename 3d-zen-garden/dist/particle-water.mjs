@@ -2,24 +2,34 @@ import * as THREE from './vendor/three.module.js';
 import {MarchingCubes} from './vendor/addons/objects/MarchingCubes.js';
 import {createFluidSolver,inspectParticleLoad} from './fluid/solver.mjs';
 
-export async function createParticleWater({scene,bambooRoot,waterHeight,onError,onFrame=()=>{},createSolver=createFluidSolver}) {
+export async function createParticleWater({scene,bambooRoot,waterHeight,onError=()=>{},onFrame=()=>{},createSolver=createFluidSolver}) {
   let disposed=false,busy=false,pending=null,accumulator=0;
-  let solver;
-  const fail=error=>{if(!disposed)onError(error);};
+  let solver,material,surface,group,current,initialized=false,initializationError=null;
+  function dispose() {
+    if(disposed)return;disposed=true;pending=null;
+    solver?.dispose();group?.removeFromParent();surface?.geometry.dispose();material?.dispose();
+  }
+  const fail=error=>{
+    if(disposed)return;
+    if(!initialized){initializationError=error;return;}
+    dispose();onError(error);
+  };
+  try {
   solver=await createSolver({onLost:fail});
-  const material=new THREE.MeshPhysicalMaterial({color:0x82b7ae,roughness:.13,metalness:.12,clearcoat:1,clearcoatRoughness:.08});
-  const surface=new MarchingCubes(72,material,false,false,30000);
+  if(initializationError)throw initializationError;
+  material=new THREE.MeshPhysicalMaterial({color:0x82b7ae,roughness:.13,metalness:.12,clearcoat:1,clearcoatRoughness:.08});
+  surface=new MarchingCubes(72,material,false,false,30000);
   surface.name='ShishiParticleWater';surface.isolation=60;
   surface.position.set(30,31,18);surface.scale.setScalar(28);
   surface.frustumCulled=false;surface.receiveShadow=true;
-  const group=new THREE.Group();group.name='LiveParticleFountain';group.matrixAutoUpdate=false;
+  group=new THREE.Group();group.name='LiveParticleFountain';group.matrixAutoUpdate=false;
   // Simulation XYZ -> the Blender model's XZY axes, undoing grid padding.
   const conversion=new THREE.Matrix4().makeRotationX(-Math.PI/2);conversion.elements[14]=8;
   bambooRoot.updateWorldMatrix(true,false);
   group.matrix.copy(bambooRoot.matrixWorld).multiply(conversion);
   group.add(surface);scene.add(group);
   const point=new THREE.Vector3();
-  let current={particles:solver.initial,angle:-.3,phase:'Filling',cycles:0,time:0,...inspectParticleLoad(solver.initial,-.3)};
+  current={particles:solver.initial,angle:-.3,phase:'Filling',cycles:0,time:0,...inspectParticleLoad(solver.initial,-.3)};
   function display(frame) {
     surface.reset();let visible=0;
     for(let i=0;i<frame.particles.length;i+=20) {
@@ -33,6 +43,7 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,onError,
     onFrame({phase:frame.phase,cycles:frame.cycles,inside:frame.inside,falling:frame.falling,total:frame.total,visible,angle:frame.angle,time:frame.time});
   }
   display(current);
+  initialized=true;
   return {
     get angle(){return current.angle;},
     step(delta) {
@@ -48,9 +59,7 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,onError,
       if(disposed||!active||!pending)return;
       const frame=pending;pending=null;display(frame);
     },
-    dispose() {
-      if(disposed)return;disposed=true;pending=null;
-      solver.dispose();group.removeFromParent();surface.geometry.dispose();material.dispose();
-    },
+    dispose,
   };
+  } catch(error) {dispose();throw error;}
 }
