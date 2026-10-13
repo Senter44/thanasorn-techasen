@@ -95,17 +95,17 @@ export function createPondReflection({scene,water,center,hidden=[]}) {
     shader.vertexShader='varying vec3 vPondPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPondPosition=(modelMatrix*vec4(position,1.)).xyz;');
     shader.fragmentShader='varying vec3 vPondPosition;\nuniform vec2 pondCenter;\nuniform samplerCube pondReflection;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      float pondInfluence=1.-smoothstep(.48,1.15,length(vPondPosition.xz-pondCenter));
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.18,.155),pondInfluence*.65);`)
+      float pondInfluence=1.-smoothstep(.48,1.15,length(vPondPosition.xz-pondCenter));`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.075,pondInfluence);')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,pondInfluence*.96));')
       .replace('#include <opaque_fragment>',`vec3 pondDirection=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-      vec3 pondReflected=textureCube(pondReflection,pondDirection).rgb;
+      vec3 pondTint=diffuseColor.rgb/max(max(diffuseColor.r,diffuseColor.g),max(diffuseColor.b,.001));
+      vec3 pondReflected=textureCube(pondReflection,pondDirection).rgb*pondTint;
       float pondFresnel=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),4.);
-      outgoingLight=mix(outgoingLight,pondReflected,pondInfluence*(.24+.5*pondFresnel));
+      outgoingLight=mix(outgoingLight,pondReflected,pondInfluence*(.12+.35*pondFresnel));
       #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey=()=>`${oldKey.call(material)}:local-pond-reflection-v1`;
+  material.customProgramCacheKey=()=>`${oldKey.call(material)}:local-pond-reflection-v2`;
   material.needsUpdate=true;
   return {
     texture:target.texture,

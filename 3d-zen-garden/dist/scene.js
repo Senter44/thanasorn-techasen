@@ -14,7 +14,7 @@ import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
 import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=2';
 import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=7';
 import {faceBambooTowardCamera} from './bamboo-orientation.mjs?v=1';
-import {createParticleWater} from './particle-water.mjs?v=2';
+import {createParticleWater} from './particle-water.mjs?v=3';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
 
@@ -137,6 +137,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   swapGardenStations(scene);
   const pourOffset=faceBambooTowardCamera(bambooRoot,basin);
   const waterway=addConnectedWaterway({scene,pond,basin,basinWater,selectable,ripples:rings});
+  if(waterway){waterMaterial.color.copy(waterway.water.material.color);waterMaterial.opacity=waterway.water.material.opacity;}
   // Streams remain in world space and follow the relocated feeder/spout each frame.
   function updateStream(mesh,a,b,radius,time){
     const positions=mesh.geometry.attributes.position;

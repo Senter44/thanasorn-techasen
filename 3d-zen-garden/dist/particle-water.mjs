@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {MarchingCubes} from './vendor/addons/objects/MarchingCubes.js';
 import {createFluidSolver,inspectParticleLoad} from './fluid/solver.mjs';
-import {createPondResponse,createPondReflection} from './pond-response.mjs?v=1';
+import {createPondResponse,createPondReflection} from './pond-response.mjs?v=2';
 
 export async function createParticleWater({scene,bambooRoot,waterHeight,pondWater,onError=()=>{},onFrame=()=>{},createSolver=createFluidSolver}) {
   let disposed=false,busy=false,pending=null,accumulator=0;
@@ -34,8 +34,8 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,pondWate
     pool=createPondResponse({water:pondWater,center});
     reflection=createPondReflection({scene,water:pondWater,center,hidden:[group]});
     material.envMap=reflection.texture;material.envMapIntensity=.8;
-    material.color.setHex(0xb4d7d0);material.metalness=0;material.roughness=.08;
-    material.transparent=true;material.opacity=.78;material.depthWrite=false;
+    material.color.copy(pondWater.material.color);material.metalness=0;material.roughness=.08;
+    material.transparent=true;material.opacity=pondWater.material.opacity;material.depthWrite=false;
   }
   const point=new THREE.Vector3();
   current={particles:solver.initial,angle:-.3,phase:'Filling',cycles:0,time:0,...inspectParticleLoad(solver.initial,-.3)};
