@@ -97,3 +97,13 @@ test('falling water disturbs only the pond near the bamboo, then settles without
   assert.ok(max<.001,'water settles after the pour ends');
   controller.dispose();assert.deepEqual(positions.array,before,'failure/disposal restores the calm pond');
 });
+
+test('a reflection error uses the fountain fallback instead of stopping the garden render loop', async () => {
+  const f=fixture(),pondWater=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshPhysicalMaterial());
+  f.scene.add(pondWater);
+  const controller=await createParticleWater({...f.options,pondWater});
+  controller.setTimeOfDay('night');
+  const renderer={shadowMap:{autoUpdate:false,needsUpdate:true},getRenderTarget(){throw new Error('graphics unavailable');}};
+  assert.doesNotThrow(()=>controller.renderReflection(renderer));
+  assert.equal(f.errors[0].message,'graphics unavailable');assert.equal(f.disposed,1);
+});

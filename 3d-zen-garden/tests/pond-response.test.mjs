@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.js';
-import {createPondResponse,createPondReflection} from '../dist/pond-response.mjs';
+import {createPondResponse,createPondReflection} from '../dist/pond-response.mjs?v=1';
 
 function fixture() {
   const scene=new THREE.Scene();
