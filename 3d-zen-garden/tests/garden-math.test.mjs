@@ -15,6 +15,23 @@ test('render resolution caps high DPI on mobile and desktop',()=>{
   assert.equal(limitPixelRatio(3,1440),1.5);
   assert.equal(limitPixelRatio(1,1440),1);
 });
+
+test('pour and splash timing share the bamboo cycle, with a long quiet fill period', () => {
+  for (const time of [0, 5, 10, 10.53, 14, 19, 28]) {
+    const cycle = fountainCycle(time);
+    assert.equal(cycle.pouring, false);
+    assert.ok(cycle.splashAge < 0, 'no splash before the bamboo releases water');
+  }
+  for (const time of [10.55, 11, 11.99]) {
+    const cycle = fountainCycle(time);
+    assert.equal(cycle.pouring, true);
+    assert.ok(cycle.angle > .3);
+    assert.ok(Math.abs(cycle.splashAge - (time - 10.54)) < 1e-10);
+  }
+  assert.equal(fountainCycle(12).pouring, false);
+  assert.ok(fountainCycle(12.5).splashAge > 0, 'the last waves may fade after the pour stops');
+  assert.ok(Math.abs(fountainCycle(25).splashAge - fountainCycle(11).splashAge) < 1e-10);
+});
 test('mesh families map to correct portfolio destinations',()=>{
   assert.equal(pickDestination('ProjectsRock.001'),'projects');
   assert.equal(pickDestination('Pavilion_Roof'),'toolkit');

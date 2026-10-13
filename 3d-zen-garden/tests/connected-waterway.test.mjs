@@ -196,18 +196,18 @@ test('bamboo ripples expand above the visible pond, remain in the water and free
   });
   const {water, group, setTime} = addConnectedWaterway({...f, ripples});
   const ring = ripples[0];
-  setTime(.5);
+  setTime(11);
   const firstScale = ring.scale.x;
-  setTime(1.5);
+  setTime(11.5);
   assert.notEqual(ring.scale.x, firstScale);
   const paused = [ring.scale.x, ring.material.opacity];
-  setTime(1.5);
+  setTime(11.5);
   assert.deepEqual([ring.scale.x, ring.material.opacity], paused);
   for (const overlay of [...ripples, ...group.children.filter(o => o.isLine)]) {
     assert.ok(overlay.renderOrder > water.renderOrder, 'transparent water must not paint over its ripples');
     assert.equal(overlay.material.depthTest, true, 'bridge and bamboo still occlude the water effects');
   }
-  for (let time = 0; time < 8; time += .2) {
+  for (let time = 0; time < 28; time += .2) {
     setTime(time); f.scene.updateMatrixWorld(true);
     for (const ripple of ripples) {
       assert.ok(ripple.material.opacity >= 0 && ripple.material.opacity <= .6);
@@ -219,6 +219,38 @@ test('bamboo ripples expand above the visible pond, remain in the water and free
       }
     }
   }
+});
+
+test('ripples only follow a bamboo pour, fade fully, and do not loop during filling', () => {
+  const f = fixture();
+  const ripples = Array.from({length: 3}, () => new THREE.Mesh(
+    new THREE.RingGeometry(.14, .158, 48),
+    new THREE.MeshBasicMaterial({transparent: true, depthWrite: false}),
+  ));
+  const {setTime} = addConnectedWaterway({...f, ripples});
+  const quiet = () => ripples.forEach(ripple => {
+    assert.equal(ripple.visible, false, 'no permanent rings while the bamboo fills');
+    assert.equal(ripple.material.opacity, 0);
+  });
+  quiet();
+  for (const time of [1, 5, 9, 10.53, 14, 18, 24.53]) {setTime(time); quiet();}
+  setTime(11);
+  assert.ok(ripples[0].visible && ripples[0].material.opacity > 0);
+  assert.equal(ripples[2].visible, false, 'waves start in a short staggered burst, not all at once');
+  const firstRadius = ripples[0].scale.x;
+  setTime(11.7);
+  assert.ok(ripples[0].scale.x > firstRadius);
+  assert.ok(ripples.every(ripple => ripple.visible));
+  const snapshot = () => ripples.map(ripple => [ripple.visible, ripple.scale.x, ripple.material.opacity]);
+  const paused = snapshot();
+  setTime(11.7);
+  assert.deepEqual(snapshot(), paused, 'pause freezes a splash instead of retriggering it');
+  setTime(12.8);
+  assert.ok(ripples.some(ripple => ripple.visible), 'let the last wave finish after pouring');
+  for (const time of [13.2, 13.99, 14, 24.53]) {setTime(time); quiet();}
+  setTime(25.7);
+  assert.ok(ripples.every(ripple => ripple.visible), 'the next pour creates another burst');
+  setTime(0); quiet();
 });
 
 test('real raycasts still distinguish station 03 from the expanded station 05 water', () => {
