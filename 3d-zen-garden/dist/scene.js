@@ -12,7 +12,7 @@ import {installTreeWind} from './tree-wind.mjs?v=4';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
 import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
 import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=2';
-import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=4';
+import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=5';
 import {faceBambooTowardCamera} from './bamboo-orientation.mjs?v=1';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
@@ -130,12 +130,12 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   const start=new THREE.Vector3(),end=new THREE.Vector3(),mouth=new THREE.Vector3();
   const rings=[];
   for(let i=0;i<3;i++){
-    const mesh=new THREE.Mesh(new THREE.RingGeometry(.14,.15,40),new THREE.MeshBasicMaterial({color:0xd6e9d6,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false}));
+    const mesh=new THREE.Mesh(new THREE.RingGeometry(.14,.158,48),new THREE.MeshBasicMaterial({color:0xd6e9d6,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false}));
     mesh.rotation.x=-Math.PI/2;mesh.position.set(-4.95,waterwayHeight(2.7)+.012+i*.001,2.7);fountain.add(mesh);rings.push(mesh);
   }
   swapGardenStations(scene);
   const pourOffset=faceBambooTowardCamera(bambooRoot,basin);
-  const waterway=addConnectedWaterway({scene,pond,basin,basinWater,selectable});
+  const waterway=addConnectedWaterway({scene,pond,basin,basinWater,selectable,ripples:rings});
   // Streams remain in world space and follow the relocated feeder/spout each frame.
   function updateStream(mesh,a,b,radius,time){
     const positions=mesh.geometry.attributes.position;
@@ -199,8 +199,6 @@ export async function createGarden({canvas,container,onSelect,onError}) {
       updateStream(feedStream,start,end,.018,elapsed);
       pourStream.visible=cycle.phase==='pour'||cycle.phase==='tip'&&cycle.angle>.3;
       if(pourStream.visible){end.set(mouth.x+pourOffset.x,waterwayHeight(mouth.z+pourOffset.z),mouth.z+pourOffset.z);updateStream(pourStream,mouth,end,.028,elapsed);}
-      rings.forEach((ring,i)=>{const phase=(elapsed*.55+i/3)%1;ring.scale.setScalar(.7+phase*4.5);ring.material.opacity=(1-phase)*.3;});
-      if(pond?.isMesh)pond.material.roughness=.18+Math.sin(elapsed*.8)*.03;
     }
     controls.update();
     if(active||needsRender){

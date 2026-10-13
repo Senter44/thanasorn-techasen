@@ -129,7 +129,7 @@ function addFlow(group) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12 * 3), 3));
     const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({color: 0xd0e5ca, transparent: true, opacity: .2, depthWrite: false}));
-    line.name = `StreamFlow_${i}`; line.frustumCulled = false; group.add(line);
+    line.name = `StreamFlow_${i}`; line.frustumCulled = false; line.renderOrder = 2; group.add(line);
     return line;
   });
   return time => lines.forEach((line, i) => {
@@ -144,7 +144,37 @@ function addFlow(group) {
   });
 }
 
-export function addConnectedWaterway({scene, pond, basin, basinWater, selectable}) {
+function animateSurface(water, ripples) {
+  const material = water.material;
+  const textures = [];
+  for (const [slot, speed] of [['map', .007], ['bumpMap', .018]]) {
+    if (!material[slot]?.isTexture) continue;
+    // Material.clone shares textures. Isolate offsets from the retired pond,
+    // while reusing the image and allocating nothing in the animation loop.
+    const texture = material[slot].clone();
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    material[slot] = texture;
+    textures.push({texture, speed, x: texture.offset.x, y: texture.offset.y});
+  }
+  water.renderOrder = 1;
+  // Draw transparent highlights after water; depth testing still hides them
+  // behind the bridge, bamboo, and stone banks.
+  ripples.forEach(ripple => {ripple.renderOrder = 2;});
+  return time => {
+    material.roughness = .18 + Math.sin(time * .8) * .035;
+    material.bumpScale = .022 + Math.sin(time * .55) * .005;
+    for (const {texture, speed, x, y} of textures) {
+      texture.offset.set(x + (time * speed) % 1, y + (time * speed * .6) % 1);
+    }
+    ripples.forEach((ripple, i) => {
+      const phase = ((time * .4 + i / ripples.length) % 1 + 1) % 1;
+      ripple.scale.setScalar(1 + phase * 1.7);
+      ripple.material.opacity = (1 - phase) * .58;
+    });
+  };
+}
+
+export function addConnectedWaterway({scene, pond, basin, basinWater, selectable, ripples = []}) {
   if (!pond?.isMesh || !basin?.isMesh) return null;
   if (controllers.has(scene)) return controllers.get(scene);
   scene.updateMatrixWorld(true);
@@ -185,7 +215,9 @@ export function addConnectedWaterway({scene, pond, basin, basinWater, selectable
   if (bridge) {bridge.scale.x = .85; bridge.position.x = 3.82 - 4 * .85;}
   const pondDetails = scene.getObjectByName('Focus05_Pond');
   if (pondDetails) {pondDetails.scale.x = .55; pondDetails.position.set(1.57, .06, 0);}
-  const setTime = addFlow(group);
+  const updateFlow = addFlow(group);
+  const updateSurface = animateSurface(water, ripples);
+  const setTime = time => {updateFlow(time); updateSurface(time);};
   setTime(0);
   scene.add(group);
   const result = {group, water, setTime};
