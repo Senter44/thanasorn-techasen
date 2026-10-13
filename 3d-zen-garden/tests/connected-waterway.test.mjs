@@ -156,6 +156,71 @@ test('gentle flow follows the existing animation clock and adds no lights or ren
   assert.equal(f.scene.children.filter(o => o.isLight).length, 0);
 });
 
+test('shimmer animates the visible ellipse without changing hidden or shared water materials', () => {
+  const f = fixture();
+  f.pond.material.map = new THREE.Texture();
+  f.pond.material.bumpMap = new THREE.Texture();
+  f.pond.material.map.offset.set(.2, .3);
+  f.pond.material.bumpMap.offset.set(.4, .5);
+  const originalRoughness = f.pond.material.roughness;
+  const {water, setTime} = addConnectedWaterway(f);
+  assert.ok(water.material.map !== f.pond.material.map, 'moving texture offsets must not affect the old surface');
+  assert.ok(water.material.bumpMap !== f.pond.material.bumpMap);
+  const map = water.material.map, bump = water.material.bumpMap;
+  const snapshot = () => [water.material.roughness, water.material.bumpScale, ...map.offset.toArray(), ...bump.offset.toArray()];
+  setTime(1);
+  const first = snapshot();
+  setTime(3);
+  assert.notEqual(water.material.roughness, first[0]);
+  assert.notDeepEqual(map.offset.toArray(), first.slice(2, 4));
+  assert.notDeepEqual(bump.offset.toArray(), first.slice(4, 6));
+  const paused = snapshot();
+  setTime(3);
+  assert.deepEqual(snapshot(), paused, 'camera and day/night redraws must not advance paused water');
+  setTime(1);
+  assert.deepEqual(snapshot(), first, 'animation is based on elapsed time, not accumulated deltas');
+  assert.ok(water.material.map === map && water.material.bumpMap === bump, 'reuse textures per frame');
+  assert.equal(f.pond.material.roughness, originalRoughness);
+  assert.deepEqual(f.pond.material.map.offset.toArray(), [.2, .3]);
+  assert.deepEqual(f.pond.material.bumpMap.offset.toArray(), [.4, .5]);
+  assert.equal(map.wrapS, THREE.RepeatWrapping);
+  assert.equal(bump.wrapT, THREE.RepeatWrapping);
+});
+
+test('bamboo ripples expand above the visible pond, remain in the water and freeze with its clock', () => {
+  const f = fixture();
+  const ripples = Array.from({length: 3}, () => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.14, .158, 48), new THREE.MeshBasicMaterial({transparent: true, depthWrite: false}));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(2.05, .152, -2); f.scene.add(ring);
+    return ring;
+  });
+  const {water, group, setTime} = addConnectedWaterway({...f, ripples});
+  const ring = ripples[0];
+  setTime(.5);
+  const firstScale = ring.scale.x;
+  setTime(1.5);
+  assert.notEqual(ring.scale.x, firstScale);
+  const paused = [ring.scale.x, ring.material.opacity];
+  setTime(1.5);
+  assert.deepEqual([ring.scale.x, ring.material.opacity], paused);
+  for (const overlay of [...ripples, ...group.children.filter(o => o.isLine)]) {
+    assert.ok(overlay.renderOrder > water.renderOrder, 'transparent water must not paint over its ripples');
+    assert.equal(overlay.material.depthTest, true, 'bridge and bamboo still occlude the water effects');
+  }
+  for (let time = 0; time < 8; time += .2) {
+    setTime(time); f.scene.updateMatrixWorld(true);
+    for (const ripple of ripples) {
+      assert.ok(ripple.material.opacity >= 0 && ripple.material.opacity <= .6);
+      const vertices = ripple.geometry.attributes.position;
+      for (let i = 0; i < vertices.count; i++) {
+        const point = new THREE.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(ripple.matrixWorld);
+        assert.ok(point.y > waterwayHeight());
+        assert.ok(isInWaterway(point.x, point.z), 'ripple does not spread onto sand');
+      }
+    }
+  }
+});
+
 test('real raycasts still distinguish station 03 from the expanded station 05 water', () => {
   const f = fixture();
   addConnectedWaterway(f);
@@ -199,9 +264,12 @@ test('missing fountain assets leave the garden untouched', () => {
 
 test('the waterway is built after the station swap and updated only with scene motion', () => {
   const source = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
-  assert.match(source, /connected-waterway\.mjs\?v=4/);
-  assert.ok(source.indexOf('addConnectedWaterway({scene,pond,basin,basinWater,selectable})') > source.indexOf('swapGardenStations(scene)'));
+  assert.match(source, /connected-waterway\.mjs\?v=5/);
+  assert.ok(source.indexOf('addConnectedWaterway({scene,pond,basin,basinWater,selectable,ripples:rings})') > source.indexOf('swapGardenStations(scene)'));
   assert.match(source, /waterway\?\.setTime\(elapsed\)/);
+  assert.doesNotMatch(source, /pond\.material\.roughness\s*=/, 'do not animate the hidden old pond');
+  assert.doesNotMatch(source, /rings\.forEach/, 'the shared pond clock owns ripple animation');
+  assert.match(source, /RingGeometry\(\.14,\.158,48\)/, 'ripple strokes are visible at the default camera distance');
   assert.match(source, /waterwayHeight\(mouth\.z\+pourOffset\.z\)/, 'pour ends at the pond surface');
   assert.match(source, /waterwayHeight\(2\.7\)\+\.012/, 'splash rings sit above the same surface');
 });
