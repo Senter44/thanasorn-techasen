@@ -8,7 +8,7 @@ export function createPondResponse({water,center,radius=1.15}) {
   const height=new Float32Array(count), velocity=new Float32Array(count), mask=new Float32Array(count);
   const positions=water.geometry.attributes.position, rest=positions.array.slice();
   const level=positions.getY(0), point=new THREE.Vector3();
-  let previous=null,previousTime=0,disposed=false,impacts=0,amplitude=0;
+  let previous=null,previousTime=0,disposed=false,impacts=0,amplitude=0,awake=false;
   for(let z=0;z<size;z++)for(let x=0;x<size;x++) {
     const wx=center.x-radius+x*spacing,wz=center.z-radius+z*spacing;
     mask[z*size+x]=isInWaterway(wx,wz)?1-THREE.MathUtils.smoothstep(Math.hypot(wx-center.x,wz-center.z),radius*.65,radius):0;
@@ -22,7 +22,7 @@ export function createPondResponse({water,center,radius=1.15}) {
     const gx=(x-center.x+radius)/spacing,gz=(z-center.z+radius)/spacing;
     if(gx<1||gz<1||gx>size-2||gz>size-2||!isInWaterway(x,z))return;
     if(Math.hypot(x-center.x,z-center.z)>radius*.9)return;
-    impacts++;
+    impacts++;awake=true;
     // A falling drop depresses the surface; the wave equation spreads it out.
     for(let j=Math.max(1,Math.floor(gz)-3);j<=Math.min(size-2,Math.ceil(gz)+3);j++) {
       for(let i=Math.max(1,Math.floor(gx)-3);i<=Math.min(size-2,Math.ceil(gx)+3);i++) {
@@ -56,7 +56,7 @@ export function createPondResponse({water,center,radius=1.15}) {
     observe,
     get impacts(){return impacts;},get amplitude(){return amplitude;},
     step(delta) {
-      if(disposed||!Number.isFinite(delta)||delta<=0)return;
+      if(disposed||!awake||!Number.isFinite(delta)||delta<=0)return;
       const dt=Math.min(delta,.05),steps=Math.ceil(dt*120),h=dt/steps;
       const propagation=.75**2/spacing**2,damping=Math.exp(-2.2*h);
       for(let sub=0;sub<steps;sub++) {
@@ -67,6 +67,10 @@ export function createPondResponse({water,center,radius=1.15}) {
         }
         for(let i=0;i<count;i++)height[i]=THREE.MathUtils.clamp((height[i]+velocity[i]*h)*mask[i],-.035,.035);
       }
+      // Once displacement and momentum are negligible, stop CPU work and uploads.
+      let remaining=0;
+      for(let i=0;i<count;i++)remaining=Math.max(remaining,Math.abs(height[i]),Math.abs(velocity[i])*.1);
+      if(remaining<1e-5){height.fill(0);velocity.fill(0);awake=false;}
       amplitude=0;
       for(const i of affected) {
         const wave=sample(rest[i*3],rest[i*3+2]);amplitude=Math.max(amplitude,Math.abs(wave));

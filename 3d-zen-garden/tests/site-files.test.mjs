@@ -134,9 +134,9 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(scene, /focus-details\.js\?v=4/);
   assert.match(scene, /detail-diorama\.js\?v=3/);
   assert.match(diorama, /detail-layout\.mjs\?v=3/);
-  assert.match(main, /scene\.js\?v=26/);
+  assert.match(main, /scene\.js\?v=27/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-37/);
+  assert.match(html, /main\.js\?v=three-38/);
 });
 
 test('the garden no longer installs or animates tree wind',()=>{

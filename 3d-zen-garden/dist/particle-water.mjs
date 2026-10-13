@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {MarchingCubes} from './vendor/addons/objects/MarchingCubes.js';
 import {createFluidSolver,inspectParticleLoad} from './fluid/solver.mjs';
-import {createPondResponse,createPondReflection} from './pond-response.mjs?v=2';
+import {createPondResponse,createPondReflection} from './pond-response.mjs?v=3';
 
 export async function createParticleWater({scene,bambooRoot,waterHeight,pondWater,onError=()=>{},onFrame=()=>{},createSolver=createFluidSolver}) {
   let disposed=false,busy=false,pending=null,accumulator=0;
@@ -58,10 +58,11 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,pondWate
     get angle(){return current.angle;},
     step(delta) {
       if(disposed||!(delta>0))return;
-      accumulator=Math.min(.05,accumulator+delta);
-      // Keep GPU readback bounded and avoid stalling the garden render loop.
+      // Retain short readback delays; cap long stalls to avoid a catch-up spiral.
+      accumulator=Math.min(.25,accumulator+delta);
+      // Keep each GPU batch bounded without throwing away the remaining time.
       if(busy||pending||accumulator<1/30)return;
-      const dt=accumulator;accumulator=0;busy=true;
+      const dt=Math.min(.05,accumulator);accumulator-=dt;busy=true;
       solver.advance(dt).then(frame=>{if(!disposed)pending=frame;}).catch(fail).finally(()=>{busy=false;});
     },
     present(active,delta=0) {

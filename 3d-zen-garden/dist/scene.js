@@ -8,13 +8,12 @@ import {addDetailedDiorama} from './detail-diorama.js?v=3';
 import {applyPhotographicStone} from './photo-materials.js?v=3';
 import {replaceProjectStones} from './project-stones.mjs?v=3';
 import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
-import {installTreeWind} from './tree-wind.mjs?v=4';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
 import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
 import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=2';
 import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=7';
 import {faceBambooTowardCamera} from './bamboo-orientation.mjs?v=1';
-import {createParticleWater} from './particle-water.mjs?v=3';
+import {createParticleWater} from './particle-water.mjs?v=4';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
 
@@ -64,9 +63,6 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   const selectable=[];
   detailGardenSurfaces(garden.scene);
   replaceProjectStones(garden.scene);
-  const canopy=garden.scene.getObjectByName('Perimeter_Japanese_foliage_00');
-  const trunk=garden.scene.getObjectByName('Perimeter_Weathered_silver_brown_bark');
-  const treeWind=installTreeWind([canopy,trunk],()=>new THREE.MeshDepthMaterial({side:THREE.DoubleSide}));
   try {
     await applyPhotographicStone(garden.scene);
   } catch (error) {
@@ -210,7 +206,6 @@ export async function createGarden({canvas,container,onSelect,onError}) {
       needsRender=true;
     }
     if(active||needsRender){
-      treeWind?.setTime(elapsed);
       waterway?.setTime(elapsed);
       fluid?.present(active,dt);
       if(active&&fluid)fluid.step(dt);
