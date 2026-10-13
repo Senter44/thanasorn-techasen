@@ -70,7 +70,7 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,pondWate
       if(pending){const frame=pending;pending=null;display(frame);}
       pool?.step(delta);
     },
-    renderReflection(renderer){reflection?.capture(renderer);},
+    renderReflection(renderer){if(!disposed)try{reflection?.capture(renderer);}catch(error){fail(error);}},
     setTimeOfDay(value){reflection?.setTimeOfDay(value);},
     dispose,
   };

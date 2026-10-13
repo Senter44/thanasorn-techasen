@@ -14,7 +14,7 @@ There is no build step or backend. Deploy the contents of `dist`.
 - Drag or use arrow keys to rotate the real 3D diorama. Scroll or use + / - to zoom. Home resets.
 - Select the rocks, path, bamboo, pavilion, or pond to open readable portfolio panels.
 - Quick view and the persistent navigation provide an alternative to 3D discovery.
-- The fountain reuses the original Splash/WebGPU MLS-MPM solver with 2,048 particles and water-weight-driven bamboo motion. A Three.js surface merges the particles inside the garden. The larger pond remains decorative. Browsers without WebGPU use an explicitly labelled lightweight fallback. The unchanged 8,000-particle Water physics lab remains available from About.
+- The fountain reuses the original Splash/WebGPU MLS-MPM solver with 2,048 particles and water-weight-driven bamboo motion. A Three.js surface merges the particles inside the garden. Falling particles drive damped surface waves only at the bamboo end of the existing elliptical pond, with local garden reflections. The rest of the pond remains decorative; this is not a full-volume simulation of the entire pond. Browsers without WebGPU use an explicitly labelled lightweight fallback. The unchanged 8,000-particle Water physics lab remains available from About.
 - Closing the lab unloads it. Motion pauses while reading, off-screen, or in a hidden tab. The Pause control and reduced-motion preference are respected.
 
 ## Assets and dependencies
