@@ -1,13 +1,14 @@
 import * as THREE from './vendor/three.module.js';
 import {MarchingCubes} from './vendor/addons/objects/MarchingCubes.js';
 import {createFluidSolver,inspectParticleLoad} from './fluid/solver.mjs';
+import {createPondResponse,createPondReflection} from './pond-response.mjs?v=1';
 
-export async function createParticleWater({scene,bambooRoot,waterHeight,onError=()=>{},onFrame=()=>{},createSolver=createFluidSolver}) {
+export async function createParticleWater({scene,bambooRoot,waterHeight,pondWater,onError=()=>{},onFrame=()=>{},createSolver=createFluidSolver}) {
   let disposed=false,busy=false,pending=null,accumulator=0;
-  let solver,material,surface,group,current,initialized=false,initializationError=null;
+  let solver,material,surface,group,current,pool,reflection,initialized=false,initializationError=null;
   function dispose() {
     if(disposed)return;disposed=true;pending=null;
-    solver?.dispose();group?.removeFromParent();surface?.geometry.dispose();material?.dispose();
+    solver?.dispose();pool?.dispose();reflection?.dispose();group?.removeFromParent();surface?.geometry.dispose();material?.dispose();
   }
   const fail=error=>{
     if(disposed)return;
@@ -28,9 +29,18 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,onError=
   bambooRoot.updateWorldMatrix(true,false);
   group.matrix.copy(bambooRoot.matrixWorld).multiply(conversion);
   group.add(surface);scene.add(group);
+  if(pondWater) {
+    const center=new THREE.Vector3(28.43,8,18).applyMatrix4(group.matrix);center.y=waterHeight;
+    pool=createPondResponse({water:pondWater,center});
+    reflection=createPondReflection({scene,water:pondWater,center,hidden:[group]});
+    material.envMap=reflection.texture;material.envMapIntensity=.8;
+    material.color.setHex(0xb4d7d0);material.metalness=0;material.roughness=.08;
+    material.transparent=true;material.opacity=.78;material.depthWrite=false;
+  }
   const point=new THREE.Vector3();
   current={particles:solver.initial,angle:-.3,phase:'Filling',cycles:0,time:0,...inspectParticleLoad(solver.initial,-.3)};
   function display(frame) {
+    pool?.observe(frame.particles,group.matrix,frame.time);
     surface.reset();let visible=0;
     for(let i=0;i<frame.particles.length;i+=20) {
       const x=frame.particles[i],y=frame.particles[i+1],z=frame.particles[i+2];
@@ -40,7 +50,7 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,onError=
       visible++;
     }
     surface.update();current=frame;
-    onFrame({phase:frame.phase,cycles:frame.cycles,inside:frame.inside,falling:frame.falling,total:frame.total,visible,angle:frame.angle,time:frame.time});
+    onFrame({phase:frame.phase,cycles:frame.cycles,inside:frame.inside,falling:frame.falling,total:frame.total,visible,angle:frame.angle,time:frame.time,poolImpacts:pool?.impacts??0,poolAmplitude:pool?.amplitude??0});
   }
   display(current);
   initialized=true;
@@ -54,11 +64,14 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,onError=
       const dt=accumulator;accumulator=0;busy=true;
       solver.advance(dt).then(frame=>{if(!disposed)pending=frame;}).catch(fail).finally(()=>{busy=false;});
     },
-    present(active) {
+    present(active,delta=0) {
       // A late readback must not move water or bamboo after Pause was pressed.
-      if(disposed||!active||!pending)return;
-      const frame=pending;pending=null;display(frame);
+      if(disposed||!active)return;
+      if(pending){const frame=pending;pending=null;display(frame);}
+      pool?.step(delta);
     },
+    renderReflection(renderer){reflection?.capture(renderer);},
+    setTimeOfDay(value){reflection?.setTimeOfDay(value);},
     dispose,
   };
   } catch(error) {dispose();throw error;}

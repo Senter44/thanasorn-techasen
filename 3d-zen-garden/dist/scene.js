@@ -12,9 +12,9 @@ import {installTreeWind} from './tree-wind.mjs?v=4';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
 import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
 import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=2';
-import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=6';
+import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=7';
 import {faceBambooTowardCamera} from './bamboo-orientation.mjs?v=1';
-import {createParticleWater} from './particle-water.mjs?v=1';
+import {createParticleWater} from './particle-water.mjs?v=2';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
 
@@ -159,7 +159,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   };
   canvas.dataset.fluidState='loading';
   try {
-    fluid=await createParticleWater({scene,bambooRoot,waterHeight:waterwayHeight(),onError:fluidFallback,onFrame:state=>{canvas.dataset.fluid=JSON.stringify(state);}});
+    fluid=await createParticleWater({scene,bambooRoot,pondWater:waterway?.water,waterHeight:waterwayHeight(),onError:fluidFallback,onFrame:state=>{canvas.dataset.fluid=JSON.stringify(state);}});
     canvas.dataset.fluidState='ready';
   } catch(error) {
     canvas.dataset.fluidState='fallback';
@@ -211,7 +211,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     if(active||needsRender){
       treeWind?.setTime(elapsed);
       waterway?.setTime(elapsed);
-      fluid?.present(active);
+      fluid?.present(active,dt);
       if(active&&fluid)fluid.step(dt);
       const cycle=fountainCycle(elapsed);pivot.rotation.y=fluid?fluid.angle:cycle.angle;bambooRoot.updateMatrixWorld(true);
       feedStream.visible=!fluid;
@@ -224,6 +224,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     }
     controls.update();
     if(active||needsRender){
+      fluid?.renderReflection(renderer);
       renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);positionLabels();needsRender=false;
       canvas.dataset.ready='true';
     }
@@ -254,7 +255,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   sceneInitialized=true;reset();resize();
   return {
     setActive(value){if(!alive||failed)return;active=value;last=0;needsRender=true;schedule();},
-    setTimeOfDay(value){if(!alive||failed)return;lighting.setTimeOfDay(value);needsRender=true;schedule();},
+    setTimeOfDay(value){if(!alive||failed)return;lighting.setTimeOfDay(value);fluid?.setTimeOfDay(value);needsRender=true;schedule();},
     reset,
     focus(place,animate=true){const anchor=anchors[place];if(!anchor||!alive||failed)return;const target=anchor.clone().multiplyScalar(.5);const to=target.clone().add(new THREE.Vector3(8.5,10.5,14.5));if(animate){transition={start:performance.now(),from:camera.position.clone(),to,targetFrom:controls.target.clone(),targetTo:target};}else{transition=null;camera.position.copy(to);controls.target.copy(target);needsRender=true;}schedule();},
     dispose(){alive=false;fluid?.dispose();cancelAnimationFrame(frame);observer.disconnect();visibilityObserver.disconnect();document.removeEventListener('visibilitychange',onVisibility);controls.dispose();const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(object=>{if(object.geometry)geometries.add(object.geometry);for(const material of [...(Array.isArray(object.material)?object.material:object.material?[object.material]:[]),...(object.customDepthMaterial?[object.customDepthMaterial]:[])]){materials.add(material);for(const value of Object.values(material))if(value?.isTexture)textures.add(value);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();},

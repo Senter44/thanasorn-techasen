@@ -30,7 +30,7 @@ function waterGeometry() {
   const positions = [], uv = [], indices = [];
   const addPoint = (x, z) => {positions.push(x, waterwayHeight(z), z); uv.push(x * .24, z * .24);};
   addPoint(pondCenter.x, pondCenter.y);
-  const segments = contour.length, rings = 16;
+  const segments = contour.length, rings = 48;
   for (let ring = 1; ring <= rings; ring++) {
     for (const point of contour) {
       addPoint(THREE.MathUtils.lerp(pondCenter.x, point.x, ring / rings), THREE.MathUtils.lerp(pondCenter.y, point.y, ring / rings));

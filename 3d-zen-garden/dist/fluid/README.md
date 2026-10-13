@@ -10,7 +10,12 @@ Garden adaptation: 2,048 particles, eight cells of vertical grid padding,
 a small submerged recycling reservoir inside the existing elliptical pond,
 and bounded asynchronous GPU readback into the Three.js scene. The original
 8,000-particle standalone experiment remains unchanged and accessible in About.
-Only the fountain is simulated: the rest of the pond is a decorative surface.
+The fountain uses particle physics. At the bamboo end of the pond, actual
+particle impacts drive a damped 2D surface-wave simulation with a 1.15-unit
+radius; the rest of the pond remains decorative. This is one-way coupling,
+not a full-volume particle simulation of the whole pond. The existing ellipse
+mesh carries the waves, so there is no separate circular pool or raised seam.
+Local reflections are captured once and refreshed on day/night changes.
 Three.js MarchingCubes merges particles into a lit surface (not a second iframe).
 
 Unsupported/lost WebGPU devices leave the portfolio usable with an explicitly
