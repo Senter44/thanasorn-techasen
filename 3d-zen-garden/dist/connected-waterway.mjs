@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {rockRelief} from './surface-pattern.mjs';
+import {fountainCycle} from './garden-math.mjs?v=2';
 
 // One closed oval replaces both the bamboo basin and the lower pond.
 const pondCenter = new THREE.Vector2(3.03, .35);
@@ -166,10 +167,14 @@ function animateSurface(water, ripples) {
     for (const {texture, speed, x, y} of textures) {
       texture.offset.set(x + (time * speed) % 1, y + (time * speed * .6) % 1);
     }
+    const {splashAge} = fountainCycle(time);
     ripples.forEach((ripple, i) => {
-      const phase = ((time * .4 + i / ripples.length) % 1 + 1) % 1;
+      // Three outgoing waves per pour, followed by stillness while filling.
+      const age = splashAge - i * .4;
+      const phase = THREE.MathUtils.clamp(age / 1.6, 0, 1);
+      ripple.visible = age > 0 && age < 1.6;
       ripple.scale.setScalar(1 + phase * 1.7);
-      ripple.material.opacity = (1 - phase) * .58;
+      ripple.material.opacity = ripple.visible ? Math.min(phase / .12, 1) * (1 - phase) * .58 : 0;
     });
   };
 }

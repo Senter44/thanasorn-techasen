@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './garden-math.mjs';
+import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './garden-math.mjs?v=2';
 import {detailGardenSurfaces,detailPondWater,addGroundDetails} from './scene-details.js?v=5';
 import {addFocusDetails} from './focus-details.js?v=4';
 import {addDetailedDiorama} from './detail-diorama.js?v=3';
@@ -12,7 +12,7 @@ import {installTreeWind} from './tree-wind.mjs?v=4';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
 import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
 import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=2';
-import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=5';
+import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=6';
 import {faceBambooTowardCamera} from './bamboo-orientation.mjs?v=1';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
@@ -197,7 +197,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
       outlet.getWorldPosition(mouth);feeder.getWorldPosition(start);
       end.set(start.x,Math.max(.35,mouth.y+.04),start.z);
       updateStream(feedStream,start,end,.018,elapsed);
-      pourStream.visible=cycle.phase==='pour'||cycle.phase==='tip'&&cycle.angle>.3;
+      pourStream.visible=cycle.pouring;
       if(pourStream.visible){end.set(mouth.x+pourOffset.x,waterwayHeight(mouth.z+pourOffset.z),mouth.z+pourOffset.z);updateStream(pourStream,mouth,end,.028,elapsed);}
     }
     controls.update();
