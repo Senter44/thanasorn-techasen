@@ -1,4 +1,4 @@
-import {mkdir,writeFile,copyFile} from 'node:fs/promises';
+import {mkdir,writeFile,copyFile,readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
@@ -19,11 +19,15 @@ const files = {
   'examples/jsm/loaders/GLTFLoader.js':'addons/loaders/GLTFLoader.js',
   'examples/jsm/utils/BufferGeometryUtils.js':'addons/utils/BufferGeometryUtils.js',
   'examples/jsm/utils/SkeletonUtils.js':'addons/utils/SkeletonUtils.js',
+  'examples/jsm/objects/MarchingCubes.js':'addons/objects/MarchingCubes.js',
   'LICENSE':'THREE-LICENSE.txt',
 };
 for(const [from,to] of Object.entries(files)) {
   const target=path.resolve('dist/vendor',to);
   await mkdir(path.dirname(target),{recursive:true});
   await copyFile(path.join(stage,'package',from),target);
+  if(to==='addons/objects/MarchingCubes.js') {
+    await writeFile(target,(await readFile(target,'utf8')).replace("from 'three'", "from '../../three.module.js'"));
+  }
 }
 console.log('Vendored verified Three.js 0.186.0 with selected addons and MIT license.');

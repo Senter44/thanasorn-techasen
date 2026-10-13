@@ -1,6 +1,6 @@
 import {createState, navigate, setView, toggleMotion, shouldAnimate, toggleGardenTime} from './garden-state.mjs?v=1';
 import {resolveTheme, toggleTheme, themeButtonLabel} from './theme-state.mjs?v=1';
-import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=3';
+import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=4';
 const $ = selector => document.querySelector(selector);
 const languageSelect = $('#language-select');
 let language = resolveLanguage(document.documentElement.lang, navigator.language);
@@ -166,7 +166,7 @@ function showSceneError(error) {
   console.error('Garden rendering failed:', error);
 }
 gardenMap.classList.add('scene-loading');
-import('./scene.js?v=23').then(async ({createGarden}) => {
+import('./scene.js?v=24').then(async ({createGarden}) => {
   garden = await createGarden({canvas:$('#garden-canvas'),container:gardenMap,onSelect:place=>openPlace(place,document.querySelector(`.place[data-open="${place}"]`)),onError:showSceneError});
   gardenMap.classList.remove('scene-loading');
   gardenMap.classList.add('scene-ready');

@@ -1,0 +1,56 @@
+import * as THREE from './vendor/three.module.js';
+import {MarchingCubes} from './vendor/addons/objects/MarchingCubes.js';
+import {createFluidSolver,inspectParticleLoad} from './fluid/solver.mjs';
+
+export async function createParticleWater({scene,bambooRoot,waterHeight,onError,onFrame=()=>{},createSolver=createFluidSolver}) {
+  let disposed=false,busy=false,pending=null,accumulator=0;
+  let solver;
+  const fail=error=>{if(!disposed)onError(error);};
+  solver=await createSolver({onLost:fail});
+  const material=new THREE.MeshPhysicalMaterial({color:0x82b7ae,roughness:.13,metalness:.12,clearcoat:1,clearcoatRoughness:.08});
+  const surface=new MarchingCubes(72,material,false,false,30000);
+  surface.name='ShishiParticleWater';surface.isolation=60;
+  surface.position.set(30,31,18);surface.scale.setScalar(28);
+  surface.frustumCulled=false;surface.receiveShadow=true;
+  const group=new THREE.Group();group.name='LiveParticleFountain';group.matrixAutoUpdate=false;
+  // Simulation XYZ -> the Blender model's XZY axes, undoing grid padding.
+  const conversion=new THREE.Matrix4().makeRotationX(-Math.PI/2);conversion.elements[14]=8;
+  bambooRoot.updateWorldMatrix(true,false);
+  group.matrix.copy(bambooRoot.matrixWorld).multiply(conversion);
+  group.add(surface);scene.add(group);
+  const point=new THREE.Vector3();
+  let current={particles:solver.initial,angle:-.3,phase:'Filling',cycles:0,time:0,...inspectParticleLoad(solver.initial,-.3)};
+  function display(frame) {
+    surface.reset();let visible=0;
+    for(let i=0;i<frame.particles.length;i+=20) {
+      const x=frame.particles[i],y=frame.particles[i+1],z=frame.particles[i+2];
+      point.set(x,y,z).applyMatrix4(group.matrix);
+      if(point.y<waterHeight-.025)continue; // Reservoir is below the shared pond.
+      surface.addBall((x-2)/56,(y-3)/56,(z+10)/56,.008,12);
+      visible++;
+    }
+    surface.update();current=frame;
+    onFrame({phase:frame.phase,cycles:frame.cycles,inside:frame.inside,falling:frame.falling,total:frame.total,visible,angle:frame.angle,time:frame.time});
+  }
+  display(current);
+  return {
+    get angle(){return current.angle;},
+    step(delta) {
+      if(disposed||!(delta>0))return;
+      accumulator=Math.min(.05,accumulator+delta);
+      // Keep GPU readback bounded and avoid stalling the garden render loop.
+      if(busy||pending||accumulator<1/30)return;
+      const dt=accumulator;accumulator=0;busy=true;
+      solver.advance(dt).then(frame=>{if(!disposed)pending=frame;}).catch(fail).finally(()=>{busy=false;});
+    },
+    present(active) {
+      // A late readback must not move water or bamboo after Pause was pressed.
+      if(disposed||!active||!pending)return;
+      const frame=pending;pending=null;display(frame);
+    },
+    dispose() {
+      if(disposed)return;disposed=true;pending=null;
+      solver.dispose();group.removeFromParent();surface.geometry.dispose();material.dispose();
+    },
+  };
+}

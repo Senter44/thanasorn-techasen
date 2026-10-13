@@ -35,7 +35,7 @@ test('language dropdown offers English and Thai with an accessible label', () =>
   assert.match(html, /src="\.\/language-init\.js\?v=1"/);
   assert.match(html, /href="\.\/language\.css\?v=7"/);
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
-  assert.match(main, /i18n\.mjs\?v=3/);
+  assert.match(main, /i18n\.mjs\?v=4/);
   assert.match(main, /applyLanguage\(languageSelect\.value\)/);
 });
 test('language choices remain outside the 3D garden and before view controls', () => {
@@ -134,11 +134,11 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(scene, /focus-details\.js\?v=4/);
   assert.match(scene, /detail-diorama\.js\?v=3/);
   assert.match(diorama, /detail-layout\.mjs\?v=3/);
-  assert.match(main, /scene\.js\?v=23/);
+  assert.match(main, /scene\.js\?v=24/);
   assert.match(scene, /tree-wind\.mjs\?v=4/);
   assert.match(scene, /Perimeter_Weathered_silver_brown_bark/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-34/);
+  assert.match(html, /main\.js\?v=three-35/);
 });
 
 

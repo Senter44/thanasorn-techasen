@@ -14,6 +14,7 @@ import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
 import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=2';
 import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=6';
 import {faceBambooTowardCamera} from './bamboo-orientation.mjs?v=1';
+import {createParticleWater} from './particle-water.mjs?v=1';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
 
@@ -148,6 +149,23 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     positions.needsUpdate=true;mesh.geometry.computeVertexNormals();
   }
   let active=true,alive=true,failed=false,frame=0,elapsed=0,last=0,needsRender=true,transition=null;
+  let fluid=null,sceneInitialized=false;
+  const fluidFallback=error=>{
+    fluid?.dispose();fluid=null;
+    canvas.dataset.fluidState='fallback';
+    document.getElementById('fluid-status').hidden=false;
+    console.warn('Particle water unavailable; using the labelled lightweight fallback.',error);
+    needsRender=true;if(sceneInitialized)schedule();
+  };
+  canvas.dataset.fluidState='loading';
+  try {
+    fluid=await createParticleWater({scene,bambooRoot,waterHeight:waterwayHeight(),onError:fluidFallback,onFrame:state=>{canvas.dataset.fluid=JSON.stringify(state);}});
+    canvas.dataset.fluidState='ready';
+  } catch(error) {
+    canvas.dataset.fluidState='fallback';
+    document.getElementById('fluid-status').hidden=false;
+    console.warn('Particle water unavailable; using the labelled lightweight fallback.',error);
+  }
   let narrowView=container.clientWidth<700;
   let inViewport=true;
   const point=new THREE.Vector3();const pointer=new THREE.Vector2();const raycaster=new THREE.Raycaster();
@@ -193,11 +211,15 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     if(active||needsRender){
       treeWind?.setTime(elapsed);
       waterway?.setTime(elapsed);
-      const cycle=fountainCycle(elapsed);pivot.rotation.y=cycle.angle;bambooRoot.updateMatrixWorld(true);
+      fluid?.present(active);
+      if(active&&fluid)fluid.step(dt);
+      const cycle=fountainCycle(elapsed);pivot.rotation.y=fluid?fluid.angle:cycle.angle;bambooRoot.updateMatrixWorld(true);
+      feedStream.visible=!fluid;
+      if(fluid)for(const ring of rings)ring.visible=false;
       outlet.getWorldPosition(mouth);feeder.getWorldPosition(start);
       end.set(start.x,Math.max(.35,mouth.y+.04),start.z);
       updateStream(feedStream,start,end,.018,elapsed);
-      pourStream.visible=cycle.pouring;
+      pourStream.visible=cycle.pouring&&!fluid;
       if(pourStream.visible){end.set(mouth.x+pourOffset.x,waterwayHeight(mouth.z+pourOffset.z),mouth.z+pourOffset.z);updateStream(pourStream,mouth,end,.028,elapsed);}
     }
     controls.update();
@@ -229,12 +251,12 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   const onVisibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;last=0;}else{needsRender=true;schedule();}};
   document.addEventListener('visibilitychange',onVisibility);
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();failed=true;active=false;cancelAnimationFrame(frame);frame=0;onError(new Error('The 3D view lost its graphics connection. Reload or use Quick view.'));});
-  reset();resize();
+  sceneInitialized=true;reset();resize();
   return {
     setActive(value){if(!alive||failed)return;active=value;last=0;needsRender=true;schedule();},
     setTimeOfDay(value){if(!alive||failed)return;lighting.setTimeOfDay(value);needsRender=true;schedule();},
     reset,
     focus(place,animate=true){const anchor=anchors[place];if(!anchor||!alive||failed)return;const target=anchor.clone().multiplyScalar(.5);const to=target.clone().add(new THREE.Vector3(8.5,10.5,14.5));if(animate){transition={start:performance.now(),from:camera.position.clone(),to,targetFrom:controls.target.clone(),targetTo:target};}else{transition=null;camera.position.copy(to);controls.target.copy(target);needsRender=true;}schedule();},
-    dispose(){alive=false;cancelAnimationFrame(frame);observer.disconnect();visibilityObserver.disconnect();document.removeEventListener('visibilitychange',onVisibility);controls.dispose();const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(object=>{if(object.geometry)geometries.add(object.geometry);for(const material of [...(Array.isArray(object.material)?object.material:object.material?[object.material]:[]),...(object.customDepthMaterial?[object.customDepthMaterial]:[])]){materials.add(material);for(const value of Object.values(material))if(value?.isTexture)textures.add(value);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();},
+    dispose(){alive=false;fluid?.dispose();cancelAnimationFrame(frame);observer.disconnect();visibilityObserver.disconnect();document.removeEventListener('visibilitychange',onVisibility);controls.dispose();const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(object=>{if(object.geometry)geometries.add(object.geometry);for(const material of [...(Array.isArray(object.material)?object.material:object.material?[object.material]:[]),...(object.customDepthMaterial?[object.customDepthMaterial]:[])]){materials.add(material);for(const value of Object.values(material))if(value?.isTexture)textures.add(value);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();},
   };
 }
