@@ -114,6 +114,7 @@ export function createPondReflection({scene,water,center,hidden=[]}) {
       if(!dirty||disposed)return;
       const background=scene.background,objects=[water,...hidden],visible=objects.map(o=>o.visible);
       const shadowUpdate=renderer.shadowMap.autoUpdate,shadowDirty=renderer.shadowMap.needsUpdate;
+      const renderTarget=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),xr=renderer.xr.enabled;
       try {
         objects.forEach(o=>{o.visible=false;});scene.background=new THREE.Color(night?0x172b38:0xcbd9c5);
         renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;
@@ -121,6 +122,7 @@ export function createPondReflection({scene,water,center,hidden=[]}) {
       } finally {
         objects.forEach((o,i)=>{o.visible=visible[i];});scene.background=background;
         renderer.shadowMap.autoUpdate=shadowUpdate;renderer.shadowMap.needsUpdate=shadowDirty;
+        renderer.setRenderTarget(renderTarget,face,mip);renderer.xr.enabled=xr;
       }
     },
     dispose() {
