@@ -39,7 +39,8 @@ test('water shader localizes reflections and wave normals without replacing dist
   f.water.material.onBeforeCompile(shader,{});
   assert.equal(shader.uniforms.pondReflection.value,reflection.texture);
   assert.deepEqual(shader.uniforms.pondCenter.value.toArray(),[2.05,-2]);
-  assert.match(shader.fragmentShader,/pondInfluence\*\(.24/);
+  assert.doesNotMatch(shader.fragmentShader,/diffuseColor.rgb=mix\(diffuseColor.rgb,vec3/,'no independent tint for the bamboo pool');
+  assert.match(shader.fragmentShader,/pondReflected=.*pondTint/,'reflections retain the same water hue');
   assert.match(shader.fragmentShader,/mix\(normal,nonPerturbedNormal,pondInfluence/);
   assert.match(shader.vertexShader,/vPondPosition=\(modelMatrix/);
   assert.match(f.water.material.customProgramCacheKey(),/local-pond-reflection/);

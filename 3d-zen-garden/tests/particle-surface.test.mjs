@@ -107,3 +107,16 @@ test('a reflection error uses the fountain fallback instead of stopping the gard
   assert.doesNotThrow(()=>controller.renderReflection(renderer));
   assert.equal(f.errors[0].message,'graphics unavailable');assert.equal(f.disposed,1);
 });
+
+test('Shishi-odoshi water inherits the pond color instead of using a pale standalone tint',async()=>{
+  const f=fixture();
+  const pondWater=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshPhysicalMaterial({color:0x77aa98,transparent:true,opacity:.9}));
+  f.scene.add(pondWater);
+  const controller=await createParticleWater({...f.options,pondWater});
+  const material=f.scene.getObjectByName('ShishiParticleWater').material;
+  assert.ok(material.color.equals(pondWater.material.color),'stream and pond share their base green');
+  assert.notEqual(material.color,pondWater.material.color,'the stream must not mutate the pond material');
+  assert.equal(material.opacity,pondWater.material.opacity);
+  controller.setTimeOfDay('night');assert.ok(material.color.equals(pondWater.material.color));
+  controller.dispose();
+});
