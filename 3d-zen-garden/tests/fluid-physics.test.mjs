@@ -84,3 +84,18 @@ test('unsupported GPUs and missing shaders fail explicitly', async () => {
   await assert.rejects(createFluidSolver({gpu:invalid.gpu,loadShader:async()=>''}),/invalid shader/);
   assert.equal(invalid.destroyed,true);
 });
+
+test('default shader loader uses local URLs and reports HTTP errors without leaking the GPU', async t => {
+  const requested=[];
+  t.mock.method(globalThis,'fetch',async url=>{requested.push(url);return {ok:true,text:async()=>''};});
+  const fake=fakeGpu();
+  const solver=await createFluidSolver({gpu:fake.gpu});
+  assert.equal(requested.length,7);
+  assert.ok(requested.every(url=>url.pathname.endsWith('.wgsl') && url.pathname.includes('/dist/fluid/')));
+  assert.equal(await solver.advance(.001),null,'tiny frames accumulate without submitting an empty pass');
+  solver.dispose();
+  t.mock.method(globalThis,'fetch',async()=>({ok:false,status:404}));
+  const missing=fakeGpu();
+  await assert.rejects(createFluidSolver({gpu:missing.gpu}),/could not load \(404\)/);
+  assert.equal(missing.destroyed,true);
+});
