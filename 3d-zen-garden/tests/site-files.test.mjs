@@ -135,10 +135,14 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(scene, /detail-diorama\.js\?v=3/);
   assert.match(diorama, /detail-layout\.mjs\?v=3/);
   assert.match(main, /scene\.js\?v=26/);
-  assert.match(scene, /tree-wind\.mjs\?v=4/);
-  assert.match(scene, /Perimeter_Weathered_silver_brown_bark/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
   assert.match(html, /main\.js\?v=three-37/);
+});
+
+test('the garden no longer installs or animates tree wind',()=>{
+  const scene=readFileSync(new URL('../dist/scene.js',import.meta.url),'utf8');
+  assert.doesNotMatch(scene,/installTreeWind|tree-wind\.mjs|treeWind\?\.setTime/);
+  assert.match(scene,/fluid\?\.present\(active,dt\)/,'water motion remains active');
 });
 
 

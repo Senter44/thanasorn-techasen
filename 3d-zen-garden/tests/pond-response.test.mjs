@@ -47,6 +47,25 @@ test('water shader localizes reflections and wave normals without replacing dist
   reflection.dispose();reflection.dispose();assert.equal(f.water.material.onBeforeCompile,oldCompile);
 });
 
+test('calm water skips geometry work, wakes on impacts, and sleeps again after settling',()=>{
+  const f=fixture(),pool=createPondResponse(f),positions=f.water.geometry.attributes.position;
+  const initialVersion=positions.version;
+  for(let i=0;i<30;i++)pool.step(1/60);
+  assert.equal(positions.version,initialVersion,'no vertex uploads while the pool is calm');
+  const particles=new Float32Array(20),matrix=new THREE.Matrix4();
+  particles.set([2.05,.3,-2]);pool.observe(particles,matrix,0);
+  particles[1]=.05;pool.observe(particles,matrix,.05);pool.step(.05);
+  assert.ok(pool.amplitude>0,'falling water wakes the wave field');
+  for(let i=0;i<900;i++)pool.step(1/60);
+  const settledVersion=positions.version;
+  assert.equal(pool.amplitude,0);
+  pool.step(.05);assert.equal(positions.version,settledVersion,'settled waves stop recalculating normals');
+  particles[1]=.3;pool.observe(particles,matrix,15.1);
+  particles[1]=.05;pool.observe(particles,matrix,15.15);pool.step(.05);
+  assert.ok(pool.amplitude>0,'a later pour still wakes the water');
+  pool.dispose();
+});
+
 test('reflection captures only on initialization and day/night change, restoring scene and renderer state',()=>{
   const f=fixture(),reflection=createPondReflection(f),renderer=fakeRenderer();
   f.hidden[0].visible=false;

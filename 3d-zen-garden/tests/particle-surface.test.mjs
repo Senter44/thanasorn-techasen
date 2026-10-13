@@ -11,9 +11,10 @@ function fixture() {
   bambooRoot.position.set(.06,.13,-3.26); scene.add(bambooRoot);
   const initial = createInitialParticles();
   let complete, advances=0, disposed=0, onLost;
-  const solver = {initial, advance(){advances++;return new Promise(resolve=>{complete=resolve;});},dispose(){disposed++;}};
+  const deltas=[];
+  const solver = {initial, advance(delta){advances++;deltas.push(delta);return new Promise(resolve=>{complete=resolve;});},dispose(){disposed++;}};
   const frames=[],errors=[];
-  return {scene,bambooRoot,solver,frames,errors,
+  return {scene,bambooRoot,solver,frames,errors,deltas,
     get advances(){return advances;},get disposed(){return disposed;},
     resolve(){complete({particles:initial,angle:.2,phase:'Tipping',cycles:1,time:1,...inspectParticleLoad(initial,.2)});},
     lose(){onLost(new Error('lost GPU'));},
@@ -44,6 +45,31 @@ test('particle surface aligns with the model, merges particles, and freezes late
   controller.step(.05);controller.present(true);f.lose();
   assert.equal(f.advances,2);assert.equal(f.disposed,1);assert.equal(f.frames.length,2);
   assert.equal(group.parent,null);assert.ok(geometryDisposed&&materialDisposed);assert.equal(f.errors.length,0);
+});
+
+test('water catches up after a delayed GPU readback without discarding elapsed time',async()=>{
+  const f=fixture(),controller=await createParticleWater(f.options);
+  controller.step(.04);controller.step(.04);controller.step(.04);
+  assert.equal(f.advances,1,'only one GPU readback can be in flight');
+  f.resolve();await settle();controller.present(true);
+  controller.step(.01);
+  f.resolve();await settle();controller.present(true);
+  controller.step(.01);
+  assert.equal(f.advances,3,'remaining time must survive the per-submission budget');
+  assert.ok(Math.abs(f.deltas.reduce((a,b)=>a+b,0)-.14)<1e-8,'simulation keeps up with the elapsed .14 seconds');
+  assert.ok(f.deltas.every(dt=>dt<=.05),'individual physics batches remain bounded');
+  controller.dispose();f.resolve();await settle();
+});
+
+test('a long stall cannot create unbounded catch-up work',async()=>{
+  const f=fixture(),controller=await createParticleWater(f.options);
+  controller.step(10);
+  for(let i=0;i<6;i++){
+    f.resolve();await settle();controller.present(true);controller.step(.001);
+  }
+  assert.ok(f.deltas.every(dt=>dt<=.05),'never send a giant time step to the physics solver');
+  assert.ok(f.deltas.reduce((a,b)=>a+b,0)<=.26,'drop excessive stall time instead of replaying seconds of work');
+  controller.dispose();
 });
 
 test('losing the GPU during initialization rejects and releases the solver', async () => {
