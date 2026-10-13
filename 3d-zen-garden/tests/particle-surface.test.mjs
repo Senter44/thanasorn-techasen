@@ -70,3 +70,30 @@ test('rejected readback reports the failure and removes its surface', async () =
   const controller=await createParticleWater(f.options);controller.step(.05);await settle();
   assert.equal(f.errors[0].message,'readback failed');assert.equal(f.disposed,1);
 });
+
+test('falling water disturbs only the pond near the bamboo, then settles without timer-driven rings', async () => {
+  const f=fixture();
+  const geometry=new THREE.PlaneGeometry(3,7,60,140);geometry.rotateX(-Math.PI/2);geometry.translate(3.03,.14,.35);
+  const pondWater=new THREE.Mesh(geometry,new THREE.MeshPhysicalMaterial());f.scene.add(pondWater);
+  const before=geometry.attributes.position.array.slice();
+  f.solver.initial.set([28.43,12,18]);
+  const controller=await createParticleWater({...f.options,pondWater});
+  const dropped=f.solver.initial.slice();dropped.set([28.43,7,18]);
+  f.solver.advance=async()=>({particles:dropped,angle:.5,phase:'Tipping',cycles:0,time:.05,...inspectParticleLoad(dropped,.5)});
+  controller.step(.05);await settle();controller.present(true,.05);
+  const positions=geometry.attributes.position;
+  let changed=0;
+  for(let i=0;i<positions.count;i++) {
+    const amount=Math.abs(positions.getY(i)-before[i*3+1]);
+    if(Math.hypot(positions.getX(i)-2.05,positions.getZ(i)+2)>1.2)assert.equal(amount,0,'the rest of the ellipse is unchanged');
+    if(amount>1e-5)changed++;
+  }
+  assert.ok(changed>5,'water must react to the particles hitting it');
+  assert.ok([...geometry.attributes.normal.array].every(Number.isFinite));
+  const frozen=positions.array.slice();controller.present(false,.05);
+  assert.deepEqual(positions.array,frozen,'Pause also stops waves in the pool');
+  for(let i=0;i<600;i++)controller.present(true,1/60);
+  const max=Math.max(...Array.from({length:positions.count},(_,i)=>Math.abs(positions.getY(i)-before[i*3+1])));
+  assert.ok(max<.001,'water settles after the pour ends');
+  controller.dispose();assert.deepEqual(positions.array,before,'failure/disposal restores the calm pond');
+});
