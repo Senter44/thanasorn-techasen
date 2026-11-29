@@ -1,10 +1,13 @@
+import {journeyMainStones} from './journey-route.mjs?v=1';
+
 // The authored models retain their local coordinates; only placement changes.
 const offsets = {projects: [-7, 4.7], about: [7, -4.7]};
 
 export const stationAnchors = Object.freeze({
   toolkit: Object.freeze([-4, 2.2, -2]),
   projects: Object.freeze([-4, 2.75, 2.7]),
-  experience: Object.freeze([0, .25, .3]),
+  // Station 02 sits on the fifth stone of the shared journey route.
+  experience: Object.freeze([journeyMainStones[4].x, .25, journeyMainStones[4].z]),
   about: Object.freeze([3, 2.3, -2]),
   contact: Object.freeze([4.55, .35, 2.6]),
 });

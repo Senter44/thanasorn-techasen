@@ -78,14 +78,17 @@ export function addCornerLanterns(scene) {
   const group = new THREE.Group();
   group.name = 'CornerStoneLanterns';
   const prototype = buildLantern();
-  // Inset from the rounded platform edge; geometry and textures are shared.
+  // One in each corner, inset from the rounded platform edge. BackLeft sits a
+  // little deeper to clear the maple trunk. Geometry and textures are shared.
   for (const [name, x, z] of [
-    ['BackLeft', -6.95, -3.9], ['BackRight', 6.95, -3.9],
+    ['BackLeft', -7.1, -4.15], ['BackRight', 6.95, -3.9],
     ['FrontLeft', -6.95, 3.9], ['FrontRight', 6.95, 3.9],
   ]) {
     const lantern = prototype.clone();
     lantern.name = `CornerLantern${name}`;
     lantern.position.set(x, .015, z);
+    // Scale the object, not the geometry, so the shared geometry stays shared.
+    if (name === 'FrontRight') lantern.scale.setScalar(.78);
     group.add(lantern);
   }
   scene.add(group);

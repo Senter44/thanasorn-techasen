@@ -97,31 +97,30 @@ test('rejected readback reports the failure and removes its surface', async () =
   assert.equal(f.errors[0].message,'readback failed');assert.equal(f.disposed,1);
 });
 
-test('falling water disturbs only the pond near the bamboo, then settles without timer-driven rings', async () => {
+test('falling water drives the drawn wave field near the bamboo, never the mesh, then settles without timer-driven rings', async () => {
   const f=fixture();
   const geometry=new THREE.PlaneGeometry(3,7,60,140);geometry.rotateX(-Math.PI/2);geometry.translate(3.03,.14,.35);
   const pondWater=new THREE.Mesh(geometry,new THREE.MeshPhysicalMaterial());f.scene.add(pondWater);
-  const before=geometry.attributes.position.array.slice();
+  const before=geometry.attributes.position.array.slice(),normals=geometry.attributes.normal.array.slice();
   f.solver.initial.set([28.43,12,18]);
   const controller=await createParticleWater({...f.options,pondWater});
+  const shader={uniforms:{},vertexShader:THREE.ShaderLib.physical.vertexShader,fragmentShader:THREE.ShaderLib.physical.fragmentShader};
+  pondWater.material.onBeforeCompile(shader,{});
+  const waves=shader.uniforms.pondWaves.value,decode=()=>Array.from(waves.image.data,THREE.DataUtils.fromHalfFloat);
+  assert.equal(waves.image.width,67,'the reflection shader samples the pool wave texture');
   const dropped=f.solver.initial.slice();dropped.set([28.43,7,18]);
   f.solver.advance=async()=>({particles:dropped,angle:.5,phase:'Tipping',cycles:0,time:.05,...inspectParticleLoad(dropped,.5)});
   controller.step(.05);await settle();controller.present(true,.05);
-  const positions=geometry.attributes.position;
-  let changed=0;
-  for(let i=0;i<positions.count;i++) {
-    const amount=Math.abs(positions.getY(i)-before[i*3+1]);
-    if(Math.hypot(positions.getX(i)-2.05,positions.getZ(i)+2)>1.2)assert.equal(amount,0,'the rest of the ellipse is unchanged');
-    if(amount>1e-5)changed++;
-  }
-  assert.ok(changed>5,'water must react to the particles hitting it');
-  assert.ok([...geometry.attributes.normal.array].every(Number.isFinite));
-  const frozen=positions.array.slice();controller.present(false,.05);
-  assert.deepEqual(positions.array,frozen,'Pause also stops waves in the pool');
-  for(let i=0;i<600;i++)controller.present(true,1/60);
-  const max=Math.max(...Array.from({length:positions.count},(_,i)=>Math.abs(positions.getY(i)-before[i*3+1])));
-  assert.ok(max<.001,'water settles after the pour ends');
-  controller.dispose();assert.deepEqual(positions.array,before,'failure/disposal restores the calm pond');
+  const field=decode();
+  assert.ok(field.filter(v=>Math.abs(v)>1e-5).length>5,'water must react to the particles hitting it');
+  assert.ok(field.every(Number.isFinite));assert.equal(field[0],0,'the corner outside the pond stays flat');
+  assert.deepEqual(geometry.attributes.position.array,before,'the mesh is never displaced');
+  assert.deepEqual(geometry.attributes.normal.array,normals,'normals are never recomputed');
+  const frozen=decode(),version=waves.version;controller.present(false,.05);
+  assert.deepEqual(decode(),frozen,'Pause also stops waves in the pool');assert.equal(waves.version,version);
+  for(let i=0;i<1800;i++)controller.present(true,1/60);
+  assert.ok(decode().every(v=>v===0),'water settles after the pour ends');
+  controller.dispose();assert.deepEqual(geometry.attributes.position.array,before,'failure/disposal leaves the calm pond untouched');
 });
 
 test('a reflection error uses the fountain fallback instead of stopping the garden render loop', async () => {

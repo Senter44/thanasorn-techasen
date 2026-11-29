@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {MarchingCubes} from './vendor/addons/objects/MarchingCubes.js';
-import {createFluidSolver,inspectParticleLoad} from './fluid/solver.mjs';
-import {createPondResponse,createPondReflection} from './pond-response.mjs?v=3';
+import {createFluidSolver,fluidDrawPoint,inspectParticleLoad} from './fluid/solver.mjs?v=3';
+import {createPondResponse,createPondReflection} from './pond-response.mjs?v=5';
 
 export async function createParticleWater({scene,bambooRoot,waterHeight,pondWater,onError=()=>{},onFrame=()=>{},createSolver=createFluidSolver}) {
   let disposed=false,busy=false,pending=null,accumulator=0;
@@ -32,7 +32,7 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,pondWate
   if(pondWater) {
     const center=new THREE.Vector3(28.43,8,18).applyMatrix4(group.matrix);center.y=waterHeight;
     pool=createPondResponse({water:pondWater,center});
-    reflection=createPondReflection({scene,water:pondWater,center,hidden:[group]});
+    reflection=createPondReflection({scene,water:pondWater,center,waves:pool.waves,hidden:[group]});
     material.envMap=reflection.texture;material.envMapIntensity=.8;
     material.color.copy(pondWater.material.color);material.metalness=0;material.roughness=.08;
     material.transparent=true;material.opacity=pondWater.material.opacity;material.depthWrite=false;
@@ -46,7 +46,8 @@ export async function createParticleWater({scene,bambooRoot,waterHeight,pondWate
       const x=frame.particles[i],y=frame.particles[i+1],z=frame.particles[i+2];
       point.set(x,y,z).applyMatrix4(group.matrix);
       if(point.y<waterHeight-.025)continue; // Reservoir is below the shared pond.
-      surface.addBall((x-2)/56,(y-3)/56,(z+10)/56,.008,12);
+      const [drawX,drawY,drawZ]=fluidDrawPoint(x,y,z,frame.angle);
+      surface.addBall((drawX-2)/56,(drawY-3)/56,(drawZ+10)/56,.008,12);
       visible++;
     }
     surface.update();current=frame;

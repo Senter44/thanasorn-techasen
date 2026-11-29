@@ -17,13 +17,13 @@ function fixture() {
   return {scene, fountain, basin, bamboo, pivot, spout, feeder};
 }
 
-test('a modest yaw shows more of the bamboo profile from the default camera', () => {
+test('a presentation yaw of about 70 degrees turns the whole rig around the basin', () => {
   const f = fixture();
   const center = f.basin.getWorldPosition(new THREE.Vector3());
   const points = [f.spout, f.feeder].map(o => o.getWorldPosition(new THREE.Vector3()));
   const pourOffset = faceBambooTowardCamera(f.bamboo, f.basin);
   const yaw = f.bamboo.userData.presentationYaw;
-  assert.ok(yaw > .25 && yaw < .55, 'a small turn, not a complete rearrangement');
+  assert.ok(yaw > 1.2 && yaw < 1.25, 'about 70 degrees (1.22 radians)');
   const axis = new THREE.Vector3(0, 1, 0);
   [f.spout, f.feeder].forEach((o, i) => {
     const expected = points[i].clone().sub(center).applyAxisAngle(axis, yaw).add(center);
@@ -31,9 +31,6 @@ test('a modest yaw shows more of the bamboo profile from the default camera', ()
   });
   assert.deepEqual(f.basin.getWorldPosition(new THREE.Vector3()).toArray(), center.toArray());
   assert.ok(pourOffset.distanceTo(new THREE.Vector3(-.12, 0, 0).applyAxisAngle(axis, yaw)) < 1e-6);
-  const view = new THREE.Vector3(8.4 - center.x, 0, 13.1 - center.z).normalize();
-  const barrelAxis = new THREE.Vector3(1, 0, 0).applyAxisAngle(axis, yaw);
-  assert.ok(Math.abs(barrelAxis.dot(view)) < .06, 'side profile is close to perpendicular to the viewing direction');
   const before = f.spout.getWorldPosition(new THREE.Vector3());
   f.pivot.rotation.y = .6; f.scene.updateMatrixWorld(true);
   assert.ok(f.spout.getWorldPosition(new THREE.Vector3()).distanceTo(before) > .01, 'the tipping hinge still moves');
@@ -52,7 +49,7 @@ test('reapplying orientation does not accumulate rotation or move the stationary
 
 test('orientation is wired after placement and pour drift follows the turned rig', () => {
   const source = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
-  assert.match(source, /bamboo-orientation\.mjs\?v=1/);
+  assert.match(source, /bamboo-orientation\.mjs\?v=3/);
   assert.ok(source.indexOf('faceBambooTowardCamera(bambooRoot,basin)') > source.indexOf('swapGardenStations(scene)'));
   assert.match(source, /mouth\.x\+pourOffset\.x,waterwayHeight\(mouth\.z\+pourOffset\.z\),mouth\.z\+pourOffset\.z/);
 });

@@ -150,17 +150,13 @@ test('the fallback has one shared, bright mineral-grain map that preserves its m
 
 test('station 01 is replaced before materials and raycast registration; returning visitors get new code', () => {
   const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
-  const photo = readFileSync(new URL('../dist/photo-materials.js', import.meta.url), 'utf8');
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
   const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   const replacement = scene.indexOf('replaceProjectStones(garden.scene)');
   assert.ok(replacement > scene.indexOf('detailGardenSurfaces(garden.scene)'));
-  assert.ok(replacement < scene.indexOf('applyPhotographicStone(garden.scene)'));
+  assert.ok(replacement < scene.indexOf('applyStackStonePatterns(garden.scene)'));
   assert.ok(replacement < scene.indexOf('selectable.push(object)'));
-  assert.match(photo, /ProjectsStackStone/);
-  assert.match(photo, /if\s*\(!stackStone\)\s*material\.map = texture\.color/);
-  assert.match(scene, /photo-materials\.js\?v=3/);
   assert.match(scene, /project-stones\.mjs\?v=3/);
-  assert.match(main, /scene\.js\?v=27/);
-  assert.match(html, /main\.js\?v=three-38/);
+  assert.match(main, /scene\.js\?v=35/);
+  assert.match(html, /main\.js\?v=three-46/);
 });

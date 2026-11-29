@@ -17,7 +17,12 @@ fn main(@builtin(global_invocation_id) id:vec3u) {
     let dist=cell+.5-p.position;
     v+=vel; C+=mat3x3f(vel*dist.x,vel*dist.y,vel*dist.z);
   }}}
-  p.v=clamp(v,vec3f(-5),vec3f(5)); p.C=C*4.; p.position+=p.v*b.rotation.w;
+  p.v=clamp(v,vec3f(-5),vec3f(5)); p.C=C*4.;
+  // Air drag outside the tube, so the pour drops into the pond instead of flying across the rim stones.
+  // The y limit leaves the prescribed feeder inflow (above y=48) untouched.
+  let airLocal=localPoint(p.position,b);
+  if(p.position.y<46. && (length(airLocal.yz)>4.05*tubeScale || airLocal.x<17.*(1.-tubeScale)+.85*airLocal.y)) { p.v.x*=.8; p.v.z*=.8; }
+  p.position+=p.v*b.rotation.w;
   for(var iteration=0;iteration<3;iteration++) {
     let local=localPoint(p.position,b); let distance=bambooDistance(local);
     if(distance>=.2){break;}

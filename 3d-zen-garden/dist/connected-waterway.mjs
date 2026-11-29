@@ -4,7 +4,14 @@ import {fountainCycle} from './garden-math.mjs?v=2';
 
 // One closed oval replaces both the bamboo basin and the lower pond.
 const pondCenter = new THREE.Vector2(3.03, .35);
-const shore = new THREE.EllipseCurve(pondCenter.x, pondCenter.y, 1.15, 3.25, 0, Math.PI * 2, false, -.34);
+// Shared with the raked sand shader, so the rings follow the real shoreline.
+export const waterwayEllipse = Object.freeze({
+  center: Object.freeze({x: pondCenter.x, z: pondCenter.y}),
+  radiusX: 1.15,
+  radiusZ: 3.25,
+  rotation: -.34,
+});
+const shore = new THREE.EllipseCurve(pondCenter.x, pondCenter.y, waterwayEllipse.radiusX, waterwayEllipse.radiusZ, 0, Math.PI * 2, false, waterwayEllipse.rotation);
 const contour = shore.getPoints(128).slice(0, -1);
 const controllers = new WeakMap();
 
@@ -81,6 +88,52 @@ function clearWaterFootprint(scene) {
   });
 }
 
+// Rim stones: radius (largest horizontal half-width), neighbour spacing as a share
+// of the two radii, and the cap on a single step. Spacing below the sum of the
+// narrowest half-widths (.88 of the radius) keeps neighbours overlapping.
+const BANK_RADIUS_MIN = .13, BANK_RADIUS_RANGE = .13;
+const BANK_SPACING_MIN = .55, BANK_SPACING_RANGE = .23;
+const BANK_STEP_LIMIT = .36;
+const BANK_SQUASH = .88, BANK_HEIGHT = .65;
+const BANK_MOSS_MIN = 8, BANK_MOSS_MAX = 12;
+
+function seededRandom(seed) {
+  let value = seed >>> 0;
+  return () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+}
+
+// Walks the shoreline by arc length. The step count is the first that reaches the
+// perimeter, and the steps are then scaled so the last one closes the loop.
+function bankPlan() {
+  const random = seededRandom(5309);
+  const perimeter = shore.getLength();
+  // The last step runs back to the first stone, so it closes the loop.
+  const stepsOf = stones => stones.map((stone, i) =>
+    Math.min(BANK_STEP_LIMIT, stone.spacing * (stone.radius + stones[(i + 1) % stones.length].radius)));
+  const total = steps => steps.reduce((sum, step) => sum + step, 0);
+  const stones = [];
+  do {
+    stones.push({radius: BANK_RADIUS_MIN + random() * BANK_RADIUS_RANGE, spacing: BANK_SPACING_MIN + random() * BANK_SPACING_RANGE});
+  } while (total(stepsOf(stones)) < perimeter);
+  const steps = stepsOf(stones);
+  const scale = perimeter / total(steps);
+  let distance = 0;
+  return stones.map((stone, i) => {
+    const point = shore.getPointAt(distance / perimeter);
+    distance += steps[i] * scale;
+    return {...stone, x: point.x, z: point.y, yaw: random() * Math.PI * 2, tiltX: (random() - .5) * .16, tiltZ: (random() - .5) * .16, shade: Math.floor(random() * 4)};
+  });
+}
+
+// Moss caps go on seeded stones, one per stratum with jitter: irregular, never clumped.
+function mossPicks(stoneCount, random) {
+  const caps = BANK_MOSS_MIN + Math.floor(random() * (BANK_MOSS_MAX - BANK_MOSS_MIN + 1));
+  return Array.from({length: caps}, (_, k) => Math.floor((k + .1 + random() * .8) / caps * stoneCount));
+}
+
 function addBanks(group, sourceMaterial) {
   const geometry = new THREE.SphereGeometry(1, 14, 9);
   const vertices = geometry.attributes.position;
@@ -93,26 +146,28 @@ function addBanks(group, sourceMaterial) {
   const material = sourceMaterial?.isMeshStandardMaterial ? sourceMaterial.clone() : new THREE.MeshStandardMaterial();
   material.color.setHex(0xffffff);
   material.roughness = .98;
-  const points = shore.getSpacedPoints(72).slice(0, -1).map(p => new THREE.Vector3(p.x, 0, p.y));
-  const rocks = new THREE.InstancedMesh(geometry, material, points.length);
+  const plan = bankPlan();
+  const rocks = new THREE.InstancedMesh(geometry, material, plan.length);
   rocks.name = 'PondConnectedBank';
   rocks.castShadow = rocks.receiveShadow = true;
   rocks.userData.destination = 'contact';
-  const moss = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({color: 0x557344, roughness: 1}), Math.ceil(points.length / 3));
+  const moss = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({color: 0x557344, roughness: 1}), BANK_MOSS_MAX);
   moss.name = 'WaterwayBankMoss'; moss.receiveShadow = true;
   const dummy = new THREE.Object3D();
   const shades = [0x889781, 0x9da48d, 0x7c8978, 0xa3ac95].map(c => new THREE.Color(c));
+  const random = seededRandom(7717);
+  const mossAt = new Set(mossPicks(plan.length, random));
   let mossCount = 0;
-  points.forEach((point, i) => {
-    const size = .19;
-    const variation = .87 + (i % 5) * .065;
-    dummy.position.set(point.x, waterwayHeight(point.z) + .025, point.z);
-    dummy.rotation.set(.08 * Math.sin(i), i * 2.39, .08 * Math.cos(i));
-    dummy.scale.set(size * variation * 1.12, size * .65, size * variation);
-    dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix); rocks.setColorAt(i, shades[i % shades.length]);
-    if (i % 3 === 0) {
-      dummy.position.y += size * .6;
-      dummy.scale.multiply(new THREE.Vector3(.68, .16, .68));
+  plan.forEach((stone, i) => {
+    const height = stone.radius * BANK_HEIGHT;
+    dummy.position.set(stone.x, waterwayHeight(stone.z) + .025, stone.z);
+    dummy.rotation.set(stone.tiltX, stone.yaw, stone.tiltZ);
+    dummy.scale.set(stone.radius, height, stone.radius * BANK_SQUASH);
+    dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix); rocks.setColorAt(i, shades[stone.shade]);
+    if (mossAt.has(i)) {
+      const cap = .5 + random() * .3;
+      dummy.position.y += height * .92;
+      dummy.scale.multiply(new THREE.Vector3(cap, .16, cap));
       dummy.updateMatrix(); moss.setMatrixAt(mossCount++, dummy.matrix);
     }
   });

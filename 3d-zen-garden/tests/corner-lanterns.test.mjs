@@ -14,7 +14,9 @@ test('four compact lanterns rest on the sand, one inside each garden corner', ()
     const bounds = new THREE.Box3().setFromObject(lantern, true);
     const size = bounds.getSize(new THREE.Vector3());
     quadrants.add(`${Math.sign(lantern.position.x)},${Math.sign(lantern.position.z)}`);
-    assert.ok(Math.abs(lantern.position.x) >= 6.7 && Math.abs(lantern.position.z) >= 3.7);
+    assert.ok(Math.abs(lantern.position.x) >= 6.7 && Math.abs(lantern.position.z) >= 3.7, `${lantern.name} stands in a corner`);
+    // GardenSand is 15.68 x 9.68 with a 1.10 corner radius; the .4 foot must stay on the rounded sand.
+    assert.ok(Math.hypot(Math.abs(lantern.position.x) - 6.74, Math.abs(lantern.position.z) - 3.74) + .4 < 1.1, `${lantern.name} stays on the sand`);
     assert.ok(bounds.min.x > -7.84 && bounds.max.x < 7.84);
     assert.ok(bounds.min.z > -4.84 && bounds.max.z < 4.84);
     assert.ok(bounds.min.y >= 0 && bounds.min.y < .05, 'bases sit on the sand');
@@ -113,9 +115,25 @@ test('night lights all four corner lanterns alongside the existing pavilion pair
 
 test('the live scene adds corner lanterns before collecting the day/night lights', () => {
   const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
-  assert.match(scene, /corner-lanterns\.mjs\?v=1/);
+  assert.match(scene, /corner-lanterns\.mjs\?v=3/);
   assert.match(scene, /garden-lighting\.mjs\?v=2/);
   const insertion = scene.indexOf('addCornerLanterns(scene)');
   assert.ok(insertion > scene.indexOf('addDetailedDiorama(scene)'));
   assert.ok(insertion < scene.indexOf('const lighting=createGardenLighting'));
+});
+
+test('BackLeft stands in its corner clear of the maple trunk, and FrontRight is scaled down', () => {
+  const group = addCornerLanterns(new THREE.Scene());
+  const byName = name => group.getObjectByName(`CornerLantern${name}`);
+  assert.deepEqual([byName('BackLeft').position.x, byName('BackLeft').position.z], [-7.1, -4.15]);
+  // PerimeterMapleLeft's trunk (radius .17) is at (-6.85,-3.48); the lantern foot has radius .4.
+  assert.ok(Math.hypot(byName('BackLeft').position.x + 6.85, byName('BackLeft').position.z + 3.48) > .4 + .17, 'the foot clears the trunk');
+  assert.deepEqual([byName('FrontRight').position.x, byName('FrontRight').position.z], [6.95, 3.9]);
+  const height = name => new THREE.Box3().setFromObject(byName(name), true).getSize(new THREE.Vector3()).y;
+  for (const other of ['BackLeft', 'BackRight', 'FrontLeft']) {
+    assert.ok(height('FrontRight') < height(other) * .8, `FrontRight is smaller than ${other}`);
+  }
+  assert.ok(Math.abs(byName('FrontRight').scale.x - .78) < 1e-9, 'the object is scaled, not the geometry');
+  const roofs = group.children.map(o => o.getObjectByName('LanternRoof'));
+  assert.ok(roofs.every(o => o.geometry === roofs[0].geometry), 'geometry stays shared');
 });

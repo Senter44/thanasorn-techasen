@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {journeyPlantPlan} from './detail-layout.mjs?v=5';
 
 const moss = new THREE.MeshStandardMaterial({color: 0x56764a, roughness: 1});
 const darkMoss = new THREE.MeshStandardMaterial({color: 0x405e3d, roughness: 1});
@@ -122,11 +123,9 @@ export function addFocusDetails(scene) {
   for (const [x,z,r] of [[1.92,-2.68,.16],[4.01,-1.84,.12],[2.14,-1.19,.13]]) mossStone(projects,x,z,r);
   scene.add(projects);
 
-  // 02: a restrained ribbon of wild grass marks both sides of the journey path.
+  // 02: a restrained ribbon of wild grass marks the journey route, off the water.
   const journey = new THREE.Group(); journey.name = 'Focus02_SteppingPath';
-  for (const [x,z] of [[-2.35,-.65],[-1.66,-.32],[-1.15,.86],[-.43,-.04],[-.18,1.15],[.48,.26],[1.58,.88],[.8,1.95],[1.68,2.45],[.72,3.05],[-.46,3.61]]) {
-    plant(journey,x,z,.12,.15,5,Math.round((x+z)*10));
-  }
+  for (const {x,z,seed} of journeyPlantPlan()) plant(journey,x,z,.12,.15,5,seed);
   scene.add(journey);
 
   // 03: fern clusters and the lichen-covered basin make the bamboo clearing feel lived-in.

@@ -2,18 +2,19 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './garden-math.mjs?v=2';
-import {detailGardenSurfaces,detailPondWater,addGroundDetails} from './scene-details.js?v=5';
-import {addFocusDetails} from './focus-details.js?v=4';
-import {addDetailedDiorama} from './detail-diorama.js?v=3';
-import {applyPhotographicStone} from './photo-materials.js?v=3';
+import {detailGardenSurfaces,detailPondWater,addGroundDetails,replaceJourneyStones} from './scene-details.js?v=8';
+import {addFocusDetails} from './focus-details.js?v=6';
+import {addDetailedDiorama} from './detail-diorama.js?v=5';
 import {replaceProjectStones} from './project-stones.mjs?v=3';
 import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
-import {addCornerLanterns} from './corner-lanterns.mjs?v=1';
-import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=2';
-import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=7';
-import {faceBambooTowardCamera} from './bamboo-orientation.mjs?v=1';
-import {createParticleWater} from './particle-water.mjs?v=4';
+import {addCornerLanterns} from './corner-lanterns.mjs?v=3';
+import {defaultCameraPose} from './camera-pose.mjs?v=1';
+import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=3';
+import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=8';
+import {faceBambooTowardCamera,settleBambooRig,scaleBambooAboutAxle} from './bamboo-orientation.mjs?v=3';
+import {createParticleWater} from './particle-water.mjs?v=8';
+import {removeGlbRakeLines,applyRakedSand} from './raked-sand.mjs?v=1';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
 
@@ -61,13 +62,12 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     controls.dispose();renderer.dispose();throw error;
   }
   const selectable=[];
+  replaceJourneyStones(garden.scene);
+  // The authored ridges are straight; remove them before picking so the shader rings can replace them.
+  removeGlbRakeLines(garden.scene);
   detailGardenSurfaces(garden.scene);
+  applyRakedSand(garden.scene);
   replaceProjectStones(garden.scene);
-  try {
-    await applyPhotographicStone(garden.scene);
-  } catch (error) {
-    console.warn('Photographic stone texture unavailable; using procedural surfaces.', error);
-  }
   try {
     await applyStackStonePatterns(garden.scene);
   } catch (error) {
@@ -98,7 +98,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   const bambooRoot=bambooAsset.scene;
   const bamboo=bambooRoot.getObjectByName('Bamboo');
   const pivot=new THREE.Group();pivot.position.set(42,18,-28);bambooRoot.add(pivot);
-  if(bamboo){pivot.add(bamboo);bamboo.position.set(-17,0,0);bamboo.quaternion.identity();}
+  if(bamboo){pivot.add(bamboo);scaleBambooAboutAxle(bamboo);bamboo.quaternion.identity();}
   bambooRoot.rotation.x=Math.PI/2;
   bambooRoot.scale.setScalar(.07);
   bambooRoot.position.set(-4-42*.07,.13,2.7-18*.07);
@@ -132,6 +132,7 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   }
   swapGardenStations(scene);
   const pourOffset=faceBambooTowardCamera(bambooRoot,basin);
+  settleBambooRig(bambooRoot,stoneMaterial);
   const waterway=addConnectedWaterway({scene,pond,basin,basinWater,selectable,ripples:rings});
   if(waterway){waterMaterial.color.copy(waterway.water.material.color);waterMaterial.opacity=waterway.water.material.opacity;}
   // Streams remain in world space and follow the relocated feeder/spout each frame.
@@ -181,9 +182,10 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     transition=null;
     const narrow=container.clientWidth<700;
     narrowView=narrow;
-    camera.position.set(narrow?13:8.4,narrow?18:9.9,narrow?22.5:13.1);
-    controls.target.set(0,-.3,0);
-    controls.minDistance=narrow?23:14;controls.maxDistance=narrow?45:36;
+    const pose=defaultCameraPose(narrow);
+    camera.position.set(...pose.position);
+    controls.target.set(...pose.target);
+    controls.minDistance=pose.minDistance;controls.maxDistance=pose.maxDistance;
     controls.update();needsRender=true;schedule();
   }
   function resize(){

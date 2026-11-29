@@ -1,6 +1,13 @@
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import {sampleSurface, rockRelief} from './surface-pattern.mjs';
-import {stationAnchors} from './station-layout.mjs?v=1';
+import {stationAnchors} from './station-layout.mjs?v=3';
+import {journeyStones, isInsideJourneyStone, JOURNEY_STONE_CENTER_Y, JOURNEY_STONE_HALF_HEIGHT} from './journey-route.mjs?v=1';
+
+// The Blender export merges the original nine stepping stones into this one mesh;
+// replaceJourneyStones rebuilds it from the shared route before it is weathered.
+const STEPPING_STONES = 'Journey_Honed_gray_stepping_stones';
+// Sized for one stone (about .94 wide), because the merged mesh spans the whole path.
+const STEPPING_STONE_RELIEF = .061;
 
 function randomGenerator(seed) {
   let value = seed >>> 0;
@@ -66,11 +73,28 @@ function addPlanarUvs(geometry, kind) {
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 }
 
-function subdivideRock(source, levels) {
-  const sourcePosition = source.getAttribute('position');
+// Merge vertices that share a position, so displacement cannot tear seams open.
+function weldByPosition(source) {
+  const position = source.getAttribute('position');
   const vertices = [];
-  for (let i = 0; i < sourcePosition.count; i++) vertices.push(sourcePosition.getX(i), sourcePosition.getY(i), sourcePosition.getZ(i));
-  let indices = source.index ? [...source.index.array] : Array.from({length: sourcePosition.count}, (_, i) => i);
+  const slots = new Map();
+  const slotOf = i => {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    const key = [x, y, z].map(value => value.toFixed(4)).join(',');
+    if (!slots.has(key)) {
+      slots.set(key, vertices.length / 3);
+      vertices.push(x, y, z);
+    }
+    return slots.get(key);
+  };
+  const sourceIndices = source.index ? [...source.index.array] : Array.from({length: position.count}, (_, i) => i);
+  return {vertices, indices: sourceIndices.map(slotOf)};
+}
+
+function subdivideRock(source, levels) {
+  const welded = weldByPosition(source);
+  const vertices = welded.vertices;
+  let indices = welded.indices;
   for (let level = 0; level < levels; level++) {
     const edges = new Map();
     const midpoint = (a, b) => {
@@ -99,20 +123,16 @@ function subdivideRock(source, levels) {
 function weatherRock(object) {
   const source = object.geometry;
   if (!source.getAttribute('position')) return;
-  const levels = /ProjectsStandingStone|JourneySteppingStone/.test(object.name) ? 2 : 1;
-  const geometry = subdivideRock(source, levels);
+  const geometry = subdivideRock(source, 2);
   const position = geometry.getAttribute('position');
   geometry.computeBoundingBox();
   const normal = geometry.getAttribute('normal');
   const center = new THREE.Vector3();
-  const extent = new THREE.Vector3();
   geometry.boundingBox.getCenter(center);
-  geometry.boundingBox.getSize(extent);
-  const amplitude = Math.min(.11, Math.max(extent.x, extent.y, extent.z) * .065);
   const seed = [...object.name].reduce((value, letter) => value + letter.charCodeAt(0), 0);
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-    const displacement = rockRelief(x - center.x, y - center.y, z - center.z, seed) * amplitude;
+    const displacement = rockRelief(x - center.x, y - center.y, z - center.z, seed) * STEPPING_STONE_RELIEF;
     position.setXYZ(i, x + normal.getX(i) * displacement, y + normal.getY(i) * displacement, z + normal.getZ(i) * displacement);
   }
   position.needsUpdate = true;
@@ -121,11 +141,62 @@ function weatherRock(object) {
   object.geometry = geometry;
 }
 
+// One shared 80-face stone: no degenerate poles, and corners that weld cleanly.
+const stoneShape = new THREE.IcosahedronGeometry(1, 1).getAttribute('position');
+
+// Stones may only shrink: each vertex is pulled in by at most 8%, by a smooth function of its direction.
+function stoneInset(x, y, z, seed) {
+  const wobble = Math.sin(Math.atan2(z, x) * 3 + seed * 1.7) * Math.cos(y * 2.1 + seed);
+  return 1 - .04 * (1 + wobble);
+}
+
+function journeyStoneGeometry() {
+  const positions = [];
+  journeyStones.forEach((stone, index) => {
+    const cos = Math.cos(stone.heading), sin = Math.sin(stone.heading);
+    for (let i = 0; i < stoneShape.count; i++) {
+      const sx = stoneShape.getX(i), sy = stoneShape.getY(i), sz = stoneShape.getZ(i);
+      const inset = stoneInset(sx, sy, sz, index);
+      const u = sx * inset * stone.along, v = sz * inset * stone.across;
+      positions.push(
+        stone.x + u * cos - v * sin,
+        JOURNEY_STONE_CENTER_Y + sy * JOURNEY_STONE_HALF_HEIGHT,
+        stone.z + u * sin + v * cos,
+      );
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+// Rebuilds the stepping stones along the shared route. Run it before
+// detailGardenSurfaces, which weathers whatever geometry the mesh holds.
+export function replaceJourneyStones(root) {
+  let stones = null;
+  root?.traverse(object => {
+    if (object.isMesh && object.name === STEPPING_STONES) stones ??= object;
+  });
+  if (!stones) return null;
+  if (stones.userData.journeyRoute) return stones;
+  // The glTF node carries its own transform; the new geometry is already in world coordinates.
+  stones.position.set(0, 0, 0);
+  stones.quaternion.identity();
+  stones.scale.set(1, 1, 1);
+  stones.updateMatrix();
+  stones.geometry.dispose();
+  stones.geometry = journeyStoneGeometry();
+  stones.userData.journeyRoute = true;
+  return stones;
+}
+
 export function detailGardenSurfaces(root) {
   const textures = new Map();
   root.traverse(object => {
     if (!object.isMesh || !object.material) return;
-    if (/ProjectsStandingStone|ProjectsMossCap|JourneySteppingStone|PondEdgeStone|PondMossEdge/.test(object.name)) weatherRock(object);
+    if (object.name === STEPPING_STONES) weatherRock(object);
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     const kind = materials.map(material => surfaceKind(material.name)).find(Boolean);
     if (kind) addPlanarUvs(object.geometry, kind);
@@ -161,6 +232,11 @@ export function detailPondWater(pond) {
   pond.material.needsUpdate = true;
 }
 
+const PEBBLE_COUNT = 70;
+const LEAF_COUNT = 30;
+// Loose pebbles and leaves keep clear of the path stones and a strip around them.
+const PATH_CLEARANCE = .22;
+
 function openSand(x, z) {
   const inside = Math.abs(x) < 7.35 && Math.abs(z) < 4.4;
   const [projectsX, , projectsZ] = stationAnchors.projects;
@@ -169,7 +245,7 @@ function openSand(x, z) {
   const pond = ((x - 4) / 2.05) ** 2 + ((z - 2.5) / 1.65) ** 2 < 1;
   const pavilion = x > -6.5 && x < -1.5 && z > -3.85 && z < -.1;
   const bamboo = x > bambooX - 1.7 && x < bambooX + 1.75 && z > bambooZ - 1.65 && z < bambooZ + 1.55;
-  return inside && !projects && !pond && !pavilion && !bamboo;
+  return inside && !projects && !pond && !pavilion && !bamboo && !isInsideJourneyStone(x, z, PATH_CLEARANCE);
 }
 
 export function addGroundDetails(scene) {
@@ -178,11 +254,11 @@ export function addGroundDetails(scene) {
   const pebbles = new THREE.InstancedMesh(
     new THREE.IcosahedronGeometry(1, 0),
     new THREE.MeshStandardMaterial({roughness: 1, flatShading: true}),
-    220,
+    PEBBLE_COUNT,
   );
   const pebbleColors = [0xa09a86, 0xb2aa91, 0x908f7d, 0xc1bba4];
   let count = 0;
-  for (let attempts = 0; count < 220 && attempts < 1500; attempts++) {
+  for (let attempts = 0; count < PEBBLE_COUNT && attempts < 700; attempts++) {
     const x = (random() - .5) * 14.7;
     const z = (random() - .5) * 8.8;
     if (!openSand(x, z)) continue;
@@ -209,11 +285,11 @@ export function addGroundDetails(scene) {
   const leaves = new THREE.InstancedMesh(
     leafShape,
     new THREE.MeshStandardMaterial({roughness: 1, side: THREE.DoubleSide}),
-    90,
+    LEAF_COUNT,
   );
   const leafColors = [0x8b794a, 0x6b7844, 0x967e52, 0x68764b];
   count = 0;
-  for (let attempts = 0; count < 90 && attempts < 700; attempts++) {
+  for (let attempts = 0; count < LEAF_COUNT && attempts < 700; attempts++) {
     const x = (random() - .5) * 15;
     const z = (random() - .5) * 9;
     if (!openSand(x, z) || Math.abs(x) < 5.3 && Math.abs(z) < 2.8) continue;

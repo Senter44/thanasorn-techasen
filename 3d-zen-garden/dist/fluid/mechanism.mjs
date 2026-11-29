@@ -2,7 +2,7 @@
   export class ShishiMechanism {
     rest = -.30;
     limit = .78;
-    constructor() { this.reset(); }
+    constructor(loadScale = 1) { this.loadScale = loadScale; this.reset(); }
     reset() {
       this.angle = this.rest;
       this.velocity = 0;
@@ -16,8 +16,8 @@
         const h = Math.min(remaining, 1 / 120);
         // Moment is measured from live particles: sum(pivot.x - particle.x).
         // The sealed rear node counterbalances the dry scoop. Units are scaled.
-        const dryMoment = 1000 * Math.cos(this.angle);
-        const inertia = 900 + Math.max(0, count) * 1.2;
+        const dryMoment = this.loadScale * 1000 * Math.cos(this.angle);
+        const inertia = this.loadScale * (900 + Math.max(0, count) * 1.2);
         const acceleration = (waterMoment - dryMoment) / inertia - this.velocity * .5;
         this.velocity = Math.max(-.9, Math.min(.9, this.velocity + acceleration * h));
         this.angle += this.velocity * h;

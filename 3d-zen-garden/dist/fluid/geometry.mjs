@@ -1,7 +1,12 @@
 
   const grid = [72, 68, 36];
   const pivot = [42, 28, 18], axle = 17;
+  // Size of the receiving bamboo, scaled about its axle. The shaders, physics and model all read this one value.
+  const scale = .75;
+  // length, outer, inner, cut, solidDistance and projectOut describe the full-size design in "tube coordinates".
   const length = 26, outer = 4.7, inner = 4.05, cut = .85;
+  const toTube = q => [(q[0] - axle) / scale + axle, q[1] / scale, q[2] / scale];
+  const fromTube = p => [(p[0] - axle) * scale + axle, p[1] * scale, p[2] * scale];
   const angleForHeight = h => .24 - Math.max(0, Math.min(100, h)) * .0046;
   function toWorld(p, a) {
     const x = p[0] - axle, c = Math.cos(a), s = Math.sin(a);
@@ -38,7 +43,7 @@
       for (let y = -3.65; y < -1.35; y += step) {
         for (let z = -3.6; z < 3.7; z += step) {
           const p = [x, y, z];
-          if (solidDistance(p) > .3 && Math.hypot(y, z) < 3.7) points.push(toWorld(p, angle));
+          if (solidDistance(p) > .3 && Math.hypot(y, z) < 3.7) points.push(toWorld(fromTube(p), angle));
         }
       }
     }
@@ -62,5 +67,5 @@
     }
   }
   const advanceEmissionCursor = (cursor, emitted, count) => (cursor + emitted) % count;
-  export const BambooGeometry = { grid, pivot, axle, length, outer, inner, cut, angleForHeight, toWorld, toLocal, solidDistance, projectOut, initialParticles, EmissionBudget, advanceEmissionCursor };
+  export const BambooGeometry = { grid, pivot, axle, scale, toTube, fromTube, length, outer, inner, cut, angleForHeight, toWorld, toLocal, solidDistance, projectOut, initialParticles, EmissionBudget, advanceEmissionCursor };
 

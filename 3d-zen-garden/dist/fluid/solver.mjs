@@ -1,11 +1,22 @@
 // Adapted from water-glass-animation's Splash MLS-MPM bamboo simulation.
 // Original solver license: ../bamboo-3d/SPLASH-LICENSE.txt. See README.md here.
-import {BambooGeometry as geometry} from './geometry.mjs';
-import {ShishiMechanism} from './mechanism.mjs';
+import {BambooGeometry as geometry} from './geometry.mjs?v=2';
+import {ShishiMechanism} from './mechanism.mjs?v=2';
 
 export const particleCount = 2048;
+export const feederFlow=.104*geometry.scale**1.3;
 const lift = 8; // Extra grid padding below the real bamboo, not a visual offset.
 export const fluidPointToModel = (x,y,z) => [x,z,lift-y];
+
+// Drawing only: keep water in the bore far enough from the wall that its surface cannot show through the bamboo.
+// The largest drawn blob reaches about 1.45 simulation units, and 1.5 leaves a margin. Values are in tube coordinates.
+const tubeDrawRadius=geometry.outer-1.5/geometry.scale;
+export function fluidDrawPoint(x,y,z,angle) {
+  const q=geometry.toTube(geometry.toLocal([x,y-lift,z],angle)),radius=Math.hypot(q[1],q[2]);
+  if(!(radius>tubeDrawRadius&&radius<geometry.outer&&q[0]>geometry.cut*q[1]&&q[0]<18.4))return [x,y,z];
+  const inward=tubeDrawRadius/radius,moved=geometry.toWorld(geometry.fromTube([q[0],q[1]*inward,q[2]*inward]),angle);
+  return [moved[0],moved[1]+lift,moved[2]];
+}
 
 export function createInitialParticles(count = particleCount) {
   const data = new Float32Array(count * 20);
@@ -32,7 +43,7 @@ export function inspectParticleLoad(data, angle) {
   for(let i=0;i<data.length;i+=20) {
     const x=data[i],y=data[i+1]-lift,z=data[i+2];
     if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z))throw new Error('Particle water became unstable');
-    const q=geometry.toLocal([x,y,z],angle);
+    const q=geometry.toTube(geometry.toLocal([x,y,z],angle));
     if(q[0]>.85*q[1]&&q[0]<17.6&&Math.hypot(q[1],q[2])<4.12){inside++;moment+=42-x;}
     else if(y>.15)falling++;else pool++;
   }
@@ -40,7 +51,7 @@ export function inspectParticleLoad(data, angle) {
 }
 
 async function loadLocalShader(name) {
-  const response=await fetch(new URL(`${name}.wgsl`,import.meta.url));
+  const response=await fetch(new URL(`${name}.wgsl?v=3`,import.meta.url));
   if(!response.ok)throw new Error(`Water shader ${name} could not load (${response.status})`);
   return response.text();
 }
@@ -83,17 +94,20 @@ export async function createFluidSolver({gpu=globalThis.navigator?.gpu,loadShade
       const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:resources.map((buffer,binding)=>({binding,resource:{buffer}}))});
       return {pipeline,group,work:Math.ceil(work/64)};
     };
-    const emit=stage('Garden water supply',shaders.boundary+shaders.emitter,[particles,bamboo],{},64);
+    const boundary=`const tubeScale=${geometry.scale.toFixed(4)};
+${shaders.boundary}`;
+    const emit=stage('Garden water supply',boundary+shaders.emitter,[particles,bamboo],{},64);
     const stages=[
       stage('Clear water grid',shaders.clearGrid,[cells],{},gridCount),
       stage('Particle mass transfer',shaders.p2g_1,[particles,cells,dimensions,count],{fixedPointMultiplier:1e6}),
       stage('Water pressure and viscosity',shaders.p2g_2,[particles,cells,dimensions,count,density,dt],{fixedPointMultiplier:1e6,fixedPointMultiplierInverse:1e-6,stiffness:32,restDensity:3,dynamicViscosity:.06}),
-      stage('Gravity and hollow bamboo collider',shaders.boundary+shaders.grid,[cells,bamboo,dimensions],{},gridCount),
-      stage('Advance fluid particles',shaders.boundary+shaders.advance,[particles,cells,bamboo,dimensions]),
+      stage('Gravity and hollow bamboo collider',boundary+shaders.grid,[cells,bamboo,dimensions],{},gridCount),
+      stage('Advance fluid particles',boundary+shaders.advance,[particles,cells,bamboo,dimensions]),
     ];
     const validation=await device.popErrorScope();
     if(validation)throw new Error(validation.message);
-    const mechanism=new ShishiMechanism(),emission=new geometry.EmissionBudget();
+    // Water volume scales with scale^3 and its lever arm with scale, so the tube tips at the same fill fraction.
+    const mechanism=new ShishiMechanism(geometry.scale**4),emission=new geometry.EmissionBudget();
     let accumulator=0,time=0,cursor=0,lastAngle=mechanism.rest,busy=false;
     let load=inspectParticleLoad(initial,lastAngle);
     const values=new Float32Array(12);
@@ -107,8 +121,8 @@ export async function createFluidSolver({gpu=globalThis.navigator?.gpu,loadShade
         busy=true;
         try {
           const angle=mechanism.step(steps/120,load.inside,load.moment);
-          const emitted=emission.take(.104,steps);
-          values.set([Math.cos(angle),Math.sin(angle),time,.12,cursor,emitted,.104,0,Math.cos(lastAngle),Math.sin(lastAngle),(angle-lastAngle)/(.12*steps),0]);
+          const emitted=emission.take(feederFlow,steps);
+          values.set([Math.cos(angle),Math.sin(angle),time,.12,cursor,emitted,feederFlow,0,Math.cos(lastAngle),Math.sin(lastAngle),(angle-lastAngle)/(.12*steps),0]);
           device.queue.writeBuffer(bamboo,0,values);
           cursor=geometry.advanceEmissionCursor(cursor,emitted,particleCount);time+=steps*.12;lastAngle=angle;
           const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass();

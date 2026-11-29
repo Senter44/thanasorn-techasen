@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {bridgePlankPlan, gardenGroundcoverPlan, gardenMeadowPlan, roofTilePlan, scatterEllipse} from './detail-layout.mjs?v=3';
+import {bridgePlankPlan, gardenGroundcoverPlan, gardenMeadowPlan, gardenMeadowTuftPlan, journeyGravelPlan, roofTilePlan} from './detail-layout.mjs?v=5';
 
 const leafColors = [0x52754b, 0x618257, 0x789366, 0x667b50, 0x597963].map(color => new THREE.Color(color));
 const slateColors = [0x52695d, 0x5d715f, 0x6b7865, 0x4b635b, 0x76816b, 0x586d64, 0x657766].map(color => new THREE.Color(color));
@@ -147,8 +147,7 @@ function addGroundcover(scene) {
   const plan = gardenGroundcoverPlan();
   const points = [
     ...Object.values(plan).flat(),
-    ...gardenMeadowPlan().flatMap(({seed, x, z, radiusX, radiusZ}) =>
-      scatterEllipse({seed, count: 34, x, z, radiusX: radiusX * .83, radiusZ: radiusZ * .83})),
+    ...gardenMeadowTuftPlan(),
   ];
   const group = new THREE.Group(); group.name = 'DetailedGardenGroundcover';
   const tufts = new THREE.InstancedMesh(
@@ -211,9 +210,8 @@ function addBambooThicket(scene) {
 }
 
 function addPathGravel(scene) {
-  const path = [[-2.30,-.12],[-1.48,.22],[-.68,.52],[.20,.72],[.95,1.16],[1.35,1.92],[1.20,2.77],[.63,3.53],[-.14,4.03]];
   const group = new THREE.Group(); group.name = 'DetailedJourneyPath';
-  const points = path.flatMap(([x,z], index) => scatterEllipse({seed: 119 + index * 29, count: 13, x, z, radiusX: .73, radiusZ: .52, inner: .76}));
+  const points = journeyGravelPlan();
   const gravel = new THREE.InstancedMesh(
     new THREE.IcosahedronGeometry(1, 0),
     new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 1, flatShading: true}),

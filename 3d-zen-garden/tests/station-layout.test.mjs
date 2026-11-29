@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from '../dist/vendor/three.module.js';
-import {stationAnchors, relocateStationPoint, swapGardenStations} from '../dist/station-layout.mjs?v=1';
+import {stationAnchors, relocateStationPoint, swapGardenStations} from '../dist/station-layout.mjs?v=3';
 import {gardenGroundcoverPlan} from '../dist/detail-layout.mjs';
 import {pickDestination} from '../dist/garden-math.mjs';
 
@@ -12,7 +12,7 @@ const close = (actual, expected) => actual.forEach((n, i) => assert.ok(Math.abs(
 test('station 01 and 03 anchors exchange sides while the other stations stay put', () => {
   assert.deepEqual(stationAnchors.projects, [-4, 2.75, 2.7]);
   assert.deepEqual(stationAnchors.about, [3, 2.3, -2]);
-  assert.deepEqual(stationAnchors.experience, [0, .25, .3]);
+  assert.deepEqual(stationAnchors.experience, [-.2, .25, 1.75], 'station 02 sits on the fifth stone of the route');
   assert.deepEqual(stationAnchors.toolkit, [-4, 2.2, -2]);
   assert.deepEqual(stationAnchors.contact, [4.55, .35, 2.6], '05 follows the narrowed oval shoreline');
 });
@@ -102,7 +102,7 @@ test('relocation respects transformed parent coordinates and tolerates an empty 
 test('live scene moves fountain parts before animation and uses relocated label/focus anchors', () => {
   const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
   const details = readFileSync(new URL('../dist/scene-details.js', import.meta.url), 'utf8');
-  assert.match(scene, /station-layout\.mjs\?v=2/);
+  assert.match(scene, /station-layout\.mjs\?v=3/);
   assert.match(scene, /Object\.entries\(stationAnchors\)/);
   assert.match(scene, /fountain\.name\s*=\s*'AboutFountain'/);
   assert.match(scene, /fountain\.add\(bambooRoot\)/);

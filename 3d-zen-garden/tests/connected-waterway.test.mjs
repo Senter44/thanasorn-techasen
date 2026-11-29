@@ -4,6 +4,9 @@ import {readFileSync} from 'node:fs';
 import * as THREE from '../dist/vendor/three.module.js';
 import {addConnectedWaterway, isInWaterway, waterwayOutline, waterwayHeight} from '../dist/connected-waterway.mjs';
 
+// A missing route module must fail the test that needs it, not this whole file.
+const route = await import('../dist/journey-route.mjs').then(module => module, loadError => ({loadError}));
+
 function fixture() {
   const scene = new THREE.Scene();
   const pond = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32), new THREE.MeshPhysicalMaterial({color: 0x649783}));
@@ -24,7 +27,7 @@ function fixture() {
   return {scene, pond, bank, basin, basinWater, bamboo, bridge, details, path, lanterns, selectable};
 }
 
-test('the long oval connects the basin and bridge while staying clear of the stepping path', () => {
+test('the long oval connects the basin and bridge while every route stone rim stays dry', () => {
   const outline = waterwayOutline();
   assert.ok(outline.length >= 100);
   assert.ok(Math.abs(THREE.ShapeUtils.area(outline)) > 8, 'larger than the original small pond');
@@ -33,8 +36,16 @@ test('the long oval connects the basin and bridge while staying clear of the ste
   for (const [x, z] of [[2.05,-2.5],[2.05,-2],[2.05,-1.2],[2.35,-.55],[2.85,0],[3.3,.65],[4,1.4],[4,2.5],[4,3.3]]) {
     assert.equal(isInWaterway(x, z), true, `continuous water at ${x},${z}`);
   }
-  for (const [x, z] of [[.95,1.16],[1.35,1.92],[1.2,2.77],[.63,3.53]]) {
-    for (const dx of [-.55, .55]) assert.equal(isInWaterway(x + dx, z), false, 'keep the path clear');
+  // The route's west landing stone sits at the pond edge, so a fixed margin cannot hold; test each real rim.
+  assert.ok(!route.loadError, 'journey-route.mjs must exist');
+  for (const [index, stone] of route.journeyStones.entries()) {
+    for (let step = 0; step < 90; step++) {
+      const angle = step / 90 * Math.PI * 2;
+      const u = stone.along * Math.cos(angle), v = stone.across * Math.sin(angle);
+      const x = stone.x + u * Math.cos(stone.heading) - v * Math.sin(stone.heading);
+      const z = stone.z + u * Math.sin(stone.heading) + v * Math.cos(stone.heading);
+      assert.equal(isInWaterway(x, z), false, `stone ${index} rim at ${x.toFixed(2)},${z.toFixed(2)} stays on dry ground`);
+    }
   }
   assert.equal(isInWaterway(6.5, .5), false, 'right tree bank stays green');
   assert.equal(isInWaterway(-4, 2.7), false, 'station 01 stays unchanged');
@@ -296,7 +307,7 @@ test('missing fountain assets leave the garden untouched', () => {
 
 test('the waterway is built after the station swap and updated only with scene motion', () => {
   const source = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
-  assert.match(source, /connected-waterway\.mjs\?v=7/);
+  assert.match(source, /connected-waterway\.mjs\?v=8/);
   assert.match(source, /pourStream\.visible=cycle\.pouring/, 'stream uses the same pour timing as the ripple burst');
   assert.ok(source.indexOf('addConnectedWaterway({scene,pond,basin,basinWater,selectable,ripples:rings})') > source.indexOf('swapGardenStations(scene)'));
   assert.match(source, /waterway\?\.setTime\(elapsed\)/);
@@ -305,4 +316,75 @@ test('the waterway is built after the station swap and updated only with scene m
   assert.match(source, /RingGeometry\(\.14,\.158,48\)/, 'ripple strokes are visible at the default camera distance');
   assert.match(source, /waterwayHeight\(mouth\.z\+pourOffset\.z\)/, 'pour ends at the pond surface');
   assert.match(source, /waterwayHeight\(2\.7\)\+\.012/, 'splash rings sit above the same surface');
+});
+
+const waterwayModule = await import('../dist/connected-waterway.mjs');
+
+function bankData() {
+  const f = fixture();
+  const result = addConnectedWaterway(f);
+  const rocks = result.group.getObjectByName('PondConnectedBank');
+  const moss = result.group.getObjectByName('WaterwayBankMoss');
+  const matrix = new THREE.Matrix4();
+  const read = (mesh, i) => {
+    const position = new THREE.Vector3(), quaternion = new THREE.Quaternion(), scale = new THREE.Vector3();
+    mesh.getMatrixAt(i, matrix); matrix.decompose(position, quaternion, scale);
+    return {position, scale, radius: Math.max(scale.x, scale.z), minRadius: Math.min(scale.x, scale.z)};
+  };
+  return {
+    rocks, moss, result,
+    stones: Array.from({length: rocks.count}, (_, i) => read(rocks, i)),
+    caps: Array.from({length: moss.count}, (_, i) => read(moss, i)),
+  };
+}
+const flat = (a, b) => Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
+
+test('the pond rim is deterministic and keeps its names, colours and shadows', () => {
+  const first = bankData(), second = bankData();
+  assert.deepEqual([...first.rocks.instanceMatrix.array], [...second.rocks.instanceMatrix.array]);
+  assert.deepEqual([...first.moss.instanceMatrix.array].slice(0, first.moss.count * 16), [...second.moss.instanceMatrix.array].slice(0, second.moss.count * 16));
+  assert.equal(first.rocks.name, 'PondConnectedBank');
+  assert.equal(first.moss.name, 'WaterwayBankMoss');
+  assert.ok(first.rocks.instanceColor && first.rocks.instanceColor.count >= first.rocks.count);
+  assert.equal(first.rocks.castShadow && first.rocks.receiveShadow, true);
+  assert.equal(first.moss.receiveShadow, true);
+});
+
+test('rim stones vary clearly in size, stay under .26, and sit on the oval', () => {
+  const {stones} = bankData();
+  const radii = stones.map(s => s.radius);
+  assert.ok(Math.max(...radii) <= .26 + 1e-6, `largest ${Math.max(...radii)}`);
+  assert.ok(Math.max(...radii) >= 1.5 * Math.min(...radii), `sizes ${Math.min(...radii)}..${Math.max(...radii)}`);
+  assert.ok(Math.min(...radii) >= .12);
+  const e = waterwayModule.waterwayEllipse;
+  assert.ok(e, 'waterwayEllipse is exported');
+  const c = Math.cos(e.rotation), s = Math.sin(e.rotation);
+  for (const {position: p} of stones) {
+    const dx = p.x - e.center.x, dz = p.z - e.center.z;
+    const r = ((c * dx + s * dz) / e.radiusX) ** 2 + ((-s * dx + c * dz) / e.radiusZ) ** 2;
+    assert.ok(Math.abs(r - 1) < .003, 'on the shoreline');
+  }
+});
+
+test('rim spacing varies but the loop closes without a gap, and neighbours overlap', () => {
+  const {stones} = bankData();
+  const gaps = stones.map((stone, i) => flat(stone, stones[(i + 1) % stones.length]));
+  assert.ok(Math.max(...gaps) < .38, `largest step ${Math.max(...gaps)} (including the closing step)`);
+  assert.ok(Math.max(...gaps) > 1.25 * Math.min(...gaps), 'spacing is irregular');
+  stones.forEach((stone, i) => {
+    const next = stones[(i + 1) % stones.length];
+    assert.ok(gaps[i] < stone.minRadius + next.minRadius, `stones ${i} and ${i + 1} overlap`);
+  });
+});
+
+test('8 to 12 moss caps sit on rim stones at irregular intervals with varied scale', () => {
+  const {stones, caps} = bankData();
+  assert.ok(caps.length >= 8 && caps.length <= 12, `${caps.length} caps`);
+  const indices = caps.map(cap => stones.findIndex(stone => flat(stone, cap) < 1e-4));
+  assert.ok(indices.every(index => index >= 0), 'each cap rests on a stone');
+  assert.equal(new Set(indices).size, indices.length);
+  const sorted = [...indices].sort((a, b) => a - b);
+  const intervals = sorted.map((index, i) => (sorted[(i + 1) % sorted.length] - index + stones.length) % stones.length);
+  assert.ok(new Set(intervals).size > 2, `intervals ${intervals}`);
+  assert.ok(Math.max(...caps.map(c => c.radius)) > 1.2 * Math.min(...caps.map(c => c.radius)), 'varied cap scale');
 });
