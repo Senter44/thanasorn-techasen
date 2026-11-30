@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './garden-math.mjs?v=2';
 import {detailGardenSurfaces,detailPondWater,addGroundDetails,replaceJourneyStones} from './scene-details.js?v=9';
 import {addFocusDetails} from './focus-details.js?v=8';
-import {addDetailedDiorama} from './detail-diorama.js?v=7';
+import {addDetailedDiorama} from './detail-diorama.js?v=8';
 import {replaceProjectStones} from './project-stones.mjs?v=3';
 import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';

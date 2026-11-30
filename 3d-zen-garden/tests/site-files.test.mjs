@@ -132,11 +132,11 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   assert.match(scene, /scene-details\.js\?v=9/);
   assert.match(scene, /focus-details\.js\?v=8/);
-  assert.match(scene, /detail-diorama\.js\?v=7/);
+  assert.match(scene, /detail-diorama\.js\?v=8/);
   assert.match(diorama, /detail-layout\.mjs\?v=7/);
-  assert.match(main, /scene\.js\?v=37/);
+  assert.match(main, /scene\.js\?v=38/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-48/);
+  assert.match(html, /main\.js\?v=three-49/);
 });
 
 test('the garden no longer installs or animates tree wind',()=>{

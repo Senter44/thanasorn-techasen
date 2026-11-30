@@ -207,14 +207,20 @@ function addBambooThicket(scene) {
   scene.add(group);
 }
 
-const MAPLE_LEAVES = [0xb5523b, 0xc4683f, 0x9e3f31, 0xd0814a].map(color => new THREE.Color(color));
-const GREEN_LEAVES = [0x52754b, 0x618257, 0x4f7a3e, 0x6b8a59].map(color => new THREE.Color(color));
-const PINE_NEEDLES = [0x3e5e3a, 0x47683f, 0x395736].map(color => new THREE.Color(color));
+const MAPLE_LEAVES = [0xb5523b, 0xc4683f, 0x9e3f31, 0xd0814a, 0xa8472f].map(color => new THREE.Color(color));
+// The same linear greens as the garden model's own perimeter trees.
+const GREEN_LEAVES = [[.15, .255, .105], [.235, .345, .14], [.32, .395, .17], [.2, .31, .13]]
+  .map(([r, g, b]) => new THREE.Color().setRGB(r, g, b));
+const PINE_NEEDLES = [0x2f4a2c, 0x3a5634, 0x34502f].map(color => new THREE.Color(color));
 const TRUNK_BARK = new THREE.Color(0x5b4a3a);
-// Canopy blobs per tree kind, and the share of the tree height that is bare trunk.
-const CANOPY_BLOBS = {maple: 6, green: 6, shrub: 3};
+// Leaf clumps and leaves per tree kind; the share of the tree height that is bare trunk.
+const CANOPY_CLUMPS = {maple: 6, green: 6, shrub: 3};
+const LEAF_COUNT = {maple: 560, green: 560, pine: 420, shrub: 170};
 const TRUNK_SHARE = {maple: .5, green: .55, pine: .3};
+const BRANCHES = {maple: 3, green: 3, pine: 0};
 const PINE_TIERS = 3;
+// Each leaf is a small kite, about the size of the garden model's leaves.
+const LEAF_SIZE = .17;
 
 // Seeded so every visit grows the same trees.
 function treeRandom(seed) {
@@ -225,56 +231,98 @@ function treeRandom(seed) {
   };
 }
 
-// Edge trees from edgeTreePlan: trunks, canopy blobs and pine cones are three
-// instanced meshes, so ten trees cost three draw calls.
+function leafGeometry() {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+    0, 0, 0, .32, .45, 0, 0, 1, 0,
+    0, 0, 0, 0, 1, 0, -.32, .45, 0,
+  ], 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// Clump centres and radii for a broadleaf crown: one on top, the rest around it.
+function crownClumps(tree, random) {
+  const {height, spread, kind} = tree;
+  const count = CANOPY_CLUMPS[kind];
+  const crown = kind === 'shrub' ? height * .55 : height * .72;
+  const squash = kind === 'maple' ? .62 : .8;
+  return Array.from({length: count}, (_, i) => {
+    const angle = i / count * Math.PI * 2 + random() * .6;
+    const reach = spread * (i === 0 ? 0 : .38 + random() * .22);
+    const radius = spread * (.42 + random() * .16);
+    const y = i === 0 ? crown + spread * .12 : crown - spread * .05 + random() * spread * .18;
+    return {x: tree.x + Math.cos(angle) * reach, y, z: tree.z + Math.sin(angle) * reach, radius, squash};
+  });
+}
+
+// A point on (mostly the outer shell of) a crown or pine tier, with its outward direction.
+function broadleafSpot(clumps, random) {
+  const clump = clumps[Math.floor(random() * clumps.length)];
+  const theta = random() * Math.PI * 2, phi = Math.acos(1 - 2 * random());
+  const dx = Math.sin(phi) * Math.cos(theta), dy = Math.cos(phi), dz = Math.sin(phi) * Math.sin(theta);
+  const r = clump.radius * (.6 + .4 * Math.sqrt(random()));
+  return {x: clump.x + dx * r, y: clump.y + dy * r * clump.squash, z: clump.z + dz * r, dx, dy, dz};
+}
+
+function pineSpot(tree, random) {
+  const tier = Math.floor(random() * PINE_TIERS);
+  const radius = tree.spread * (1 - tier * .28), tierHeight = tree.height * .34;
+  const base = tree.height * TRUNK_SHARE.pine + tier * tree.height * .2;
+  const t = random(), angle = random() * Math.PI * 2;
+  const r = radius * (1 - t) * (.7 + .3 * random());
+  const dx = Math.cos(angle), dz = Math.sin(angle);
+  return {x: tree.x + dx * r, y: base + t * tierHeight, z: tree.z + dz * r, dx, dy: .5, dz};
+}
+
+// Edge trees from edgeTreePlan: trunks with branches, and crowns of many small leaves.
+// Both are instanced, so all the trees cost two draw calls.
 function addEdgeTrees(scene) {
   const group = new THREE.Group(); group.name = 'EdgeTrees';
   const trees = edgeTreePlan();
-  const trunkCount = trees.filter(tree => tree.kind !== 'shrub').length;
-  const blobCount = trees.reduce((sum, tree) => sum + (CANOPY_BLOBS[tree.kind] ?? 0), 0);
-  const coneCount = trees.filter(tree => tree.kind === 'pine').length * PINE_TIERS;
-  const material = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: .92, flatShading: true});
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.7, 1, 1, 7), material, trunkCount);
-  const blobs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), material, blobCount);
-  const cones = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 9), material, Math.max(coneCount, 1));
-  trunks.name = 'EdgeTreeTrunks'; blobs.name = 'EdgeTreeCanopies'; cones.name = 'EdgePineTiers';
-  const dummy = new THREE.Object3D();
-  const place = (mesh, index, x, y, z, sx, sy, sz, color, yaw = 0) => {
-    dummy.position.set(x, y, z); dummy.rotation.set(0, yaw, 0); dummy.scale.set(sx, sy, sz);
-    dummy.updateMatrix(); mesh.setMatrixAt(index, dummy.matrix); mesh.setColorAt(index, color);
+  const woodCount = trees.reduce((sum, tree) => sum + (tree.kind === 'shrub' ? 0 : 1 + BRANCHES[tree.kind]), 0);
+  const leafCount = trees.reduce((sum, tree) => sum + LEAF_COUNT[tree.kind], 0);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.7, 1, 1, 7),
+    new THREE.MeshStandardMaterial({color: 0xffffff, roughness: .92, flatShading: true}), woodCount);
+  const leaves = new THREE.InstancedMesh(leafGeometry(),
+    new THREE.MeshStandardMaterial({color: 0xffffff, roughness: .9, side: THREE.DoubleSide}), leafCount);
+  trunks.name = 'EdgeTreeTrunks'; leaves.name = 'EdgeTreeLeaves';
+  const dummy = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color();
+  let wood = 0, leaf = 0;
+  const addWood = (from, to, thickness) => {
+    const direction = new THREE.Vector3().subVectors(to, from);
+    dummy.position.copy(from).addScaledVector(direction, .5);
+    dummy.quaternion.setFromUnitVectors(up, direction.clone().normalize());
+    dummy.scale.set(thickness, direction.length(), thickness);
+    dummy.updateMatrix(); trunks.setMatrixAt(wood, dummy.matrix); trunks.setColorAt(wood++, TRUNK_BARK);
   };
-  let trunk = 0, blob = 0, cone = 0;
   for (const tree of trees) {
     const random = treeRandom(tree.seed);
     const {x, z, height, spread, kind} = tree;
+    const clumps = kind === 'pine' ? [] : crownClumps(tree, random);
     if (kind !== 'shrub') {
-      const trunkHeight = height * TRUNK_SHARE[kind] + (kind === 'pine' ? 0 : spread * .2);
-      place(trunks, trunk++, x, trunkHeight / 2, z, .07, trunkHeight, .07, TRUNK_BARK);
-    }
-    if (kind === 'pine') {
-      for (let tier = 0; tier < PINE_TIERS; tier++) {
-        const radius = spread * (1 - tier * .28), tierHeight = height * .34;
-        const y = height * TRUNK_SHARE.pine + tier * height * .2 + tierHeight / 2;
-        place(cones, cone++, x, y, z, radius, tierHeight, radius, PINE_NEEDLES[tier % PINE_NEEDLES.length]);
+      const top = height * TRUNK_SHARE[kind] + (kind === 'pine' ? height * .5 : spread * .2);
+      addWood(new THREE.Vector3(x, 0, z), new THREE.Vector3(x, top, z), .07);
+      for (const clump of clumps.slice(1, 1 + BRANCHES[kind])) {
+        addWood(new THREE.Vector3(x, top * .8, z), new THREE.Vector3(clump.x, clump.y, clump.z), .035);
       }
-      continue;
     }
-    const palette = kind === 'maple' ? MAPLE_LEAVES : GREEN_LEAVES;
-    const count = CANOPY_BLOBS[kind];
-    const crown = kind === 'shrub' ? height * .55 : height * .72;
-    for (let i = 0; i < count; i++) {
-      const angle = i / count * Math.PI * 2 + random() * .6;
-      const reach = spread * (i === 0 ? 0 : .38 + random() * .22);
-      const size = spread * (.42 + random() * .16);
-      const y = i === 0 ? crown + spread * .12 : crown - spread * .05 + random() * spread * .18;
-      // Maple crowns are wide and flat; green trees are rounder.
-      const squash = kind === 'maple' ? .62 : .8;
-      place(blobs, blob++, x + Math.cos(angle) * reach, y, z + Math.sin(angle) * reach,
-        size, size * squash, size, palette[Math.floor(random() * palette.length)], random() * Math.PI);
+    const palette = kind === 'maple' ? MAPLE_LEAVES : kind === 'pine' ? PINE_NEEDLES : GREEN_LEAVES;
+    for (let i = 0; i < LEAF_COUNT[kind]; i++) {
+      const spot = kind === 'pine' ? pineSpot(tree, random) : broadleafSpot(clumps, random);
+      dummy.position.set(spot.x, spot.y, spot.z);
+      dummy.scale.setScalar(1);
+      // Leaves face outward from the crown, each turned and tipped a little differently.
+      dummy.lookAt(spot.x + spot.dx, spot.y + spot.dy, spot.z + spot.dz);
+      dummy.rotateZ(random() * Math.PI * 2);
+      dummy.rotateX((random() - .5) * 1.1);
+      dummy.scale.setScalar(LEAF_SIZE * (kind === 'pine' ? .75 : 1) * (.75 + random() * .5));
+      dummy.updateMatrix(); leaves.setMatrixAt(leaf, dummy.matrix);
+      tint.copy(palette[Math.floor(random() * palette.length)]).multiplyScalar(.85 + random() * .3);
+      leaves.setColorAt(leaf++, tint);
     }
   }
-  cones.count = cone;
-  for (const mesh of [trunks, blobs, cones]) {
+  for (const mesh of [trunks, leaves]) {
     mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

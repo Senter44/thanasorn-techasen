@@ -170,13 +170,15 @@ test('edge trees frame both sides of the garden without blocking stations, water
   assert.deepEqual(trees, layout.edgeTreePlan(), 'deterministic');
 });
 
-test('the diorama builds the edge trees from a few shared instanced shapes', () => {
+test('the diorama builds leafy edge-tree crowns from a few shared instanced shapes', () => {
   const diorama = readFileSync(new URL('../dist/detail-diorama.js', import.meta.url), 'utf8');
   assert.match(diorama, /edgeTreePlan/);
   assert.match(diorama, /function addEdgeTrees\(scene\)/);
   assert.match(diorama, /addEdgeTrees\(scene\);/);
   const body = diorama.slice(diorama.indexOf('function addEdgeTrees(scene)'));
   const builder = body.slice(0, body.indexOf('\n}\n'));
-  assert.equal((builder.match(/new THREE\.InstancedMesh\(/g) ?? []).length, 3, 'trunks, canopy blobs and pine cones: three draw calls');
+  assert.equal((builder.match(/new THREE\.InstancedMesh\(/g) ?? []).length, 2, 'trunks and leaves: two draw calls');
   assert.doesNotMatch(builder, /new THREE\.Mesh\(/, 'no per-tree meshes');
+  assert.match(builder, /EdgeTreeLeaves/);
+  assert.doesNotMatch(builder, /IcosahedronGeometry|ConeGeometry/, 'crowns are many small leaves, not solid blobs');
 });
