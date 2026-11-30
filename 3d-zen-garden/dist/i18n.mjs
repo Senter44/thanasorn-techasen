@@ -65,6 +65,7 @@ const thai = {
   'Different paths. One curious engineer.': 'หลากหลายเส้นทาง วิศวกรผู้ไม่หยุดตั้งคำถาม',
   'Explore at your own pace.': 'ค่อย ๆ สำรวจในแบบของคุณ',
   'View the original garden ↗': 'ชมสวนเวอร์ชันแรก ↗',
+  "What I'm learning ↗": 'สิ่งที่ฉันกำลังเรียนรู้ ↗',
   'Download CV ↓': 'ดาวน์โหลด CV ↓',
   'Enable JavaScript to explore the garden, or': 'เปิด JavaScript เพื่อสำรวจสวน หรือ',
   'read my CV': 'อ่าน CV ของฉัน',
