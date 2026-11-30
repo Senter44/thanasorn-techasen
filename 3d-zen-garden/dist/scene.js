@@ -3,8 +3,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './garden-math.mjs?v=2';
 import {detailGardenSurfaces,detailPondWater,addGroundDetails,replaceJourneyStones} from './scene-details.js?v=9';
-import {addFocusDetails} from './focus-details.js?v=7';
-import {addDetailedDiorama} from './detail-diorama.js?v=6';
+import {addFocusDetails} from './focus-details.js?v=8';
+import {addDetailedDiorama} from './detail-diorama.js?v=7';
 import {replaceProjectStones} from './project-stones.mjs?v=3';
 import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
@@ -14,7 +14,7 @@ import {stationAnchors} from './station-layout.mjs?v=4';
 import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=9';
 import {faceBambooTowardCamera,settleBambooRig,scaleBambooAboutAxle,FOUNTAIN_SCALE,FOUNTAIN_LIFT} from './bamboo-orientation.mjs?v=4';
 import {createParticleWater} from './particle-water.mjs?v=9';
-import {removeGlbRakeLines,applyRakedSand} from './raked-sand.mjs?v=2';
+import {removeGlbRakeLines,applyRakedSand} from './raked-sand.mjs?v=3';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
 

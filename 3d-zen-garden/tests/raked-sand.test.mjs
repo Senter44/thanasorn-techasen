@@ -133,6 +133,24 @@ test('scene wires the rake changes in the planned order', () => {
   assert.ok(remove < detail && remove < traverse, 'rake meshes are removed before they can be picked');
   assert.ok(detail < apply, 'the sand clone exists before the shader is attached');
   assert.ok(apply < add && apply < lighting);
-  assert.match(scene, /raked-sand\.mjs\?v=2/);
+  assert.match(scene, /raked-sand\.mjs\?v=3/);
   assert.match(scene, /replaceProjectStones\(garden\.scene\)/);
+});
+
+test('raked rings also circle the pond and the pavilion, and the open lines gently wave', () => {
+  needModule();
+  const f = glbFixture();
+  raked.applyRakedSand(f.root);
+  const shader = stubShader();
+  f.sand.material.onBeforeCompile(shader, {});
+  const text = shader.fragmentShader;
+  const pond = waterway.gardenPondEllipse;
+  for (const value of [pond.center.x, pond.center.z, pond.radiusX, pond.radiusZ]) assert.ok(text.includes(String(value)), `pond constant ${value}`);
+  assert.ok(text.includes('vec2(-4.0,-2.0)'), 'pavilion centre');
+  assert.ok(text.includes('vec2(2.1,1.6)'), 'pavilion platform half size');
+  assert.match(text, /rakePavilionDistance\(p\)/);
+  assert.match(text, /rakeEllipseDistance\(p,/);
+  assert.ok(raked.RAKE_WAVE_AMPLITUDE > 0 && raked.RAKE_WAVE_AMPLITUDE <= .3, 'a gentle wave');
+  assert.ok(raked.RAKE_WAVE_AMPLITUDE < raked.RAKE_PERIOD, 'waves never cross the next line');
+  assert.match(text, /vRakePosition\.z\+RAKE_WAVE_AMPLITUDE\*sin\(vRakePosition\.x\*RAKE_WAVE_FREQUENCY\)/);
 });

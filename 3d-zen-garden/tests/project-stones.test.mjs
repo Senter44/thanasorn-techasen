@@ -157,6 +157,6 @@ test('station 01 is replaced before materials and raycast registration; returnin
   assert.ok(replacement < scene.indexOf('applyStackStonePatterns(garden.scene)'));
   assert.ok(replacement < scene.indexOf('selectable.push(object)'));
   assert.match(scene, /project-stones\.mjs\?v=3/);
-  assert.match(main, /scene\.js\?v=36/);
-  assert.match(html, /main\.js\?v=three-47/);
+  assert.match(main, /scene\.js\?v=37/);
+  assert.match(html, /main\.js\?v=three-48/);
 });

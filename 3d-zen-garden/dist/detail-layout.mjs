@@ -168,3 +168,25 @@ export function bambooGrovePlan() {
   });
   return stalks;
 }
+
+// Trees along both side edges, like the illustrated garden: red maples down the left
+// and in the top-right corner, green trees and a pine down the right, and two low
+// shrubs at the front so nothing hides the pool, path or pond. They also cover the
+// strip of table side that shows on very wide screens. Each keeps clear of the corner
+// lanterns, the water, the path and every station.
+const EDGE_TREES = [
+  {kind: 'maple', x: -7.2, z: -1.2, height: 2.2, spread: .9},
+  {kind: 'maple', x: -6.8, z: .25, height: 2.0, spread: .85},
+  {kind: 'green', x: -6.85, z: 1.95, height: 2.3, spread: .8},
+  {kind: 'maple', x: -7.2, z: 3.05, height: 1.8, spread: .85},
+  {kind: 'maple', x: 6.0, z: -4.25, height: 2.4, spread: 1.0},
+  {kind: 'green', x: 7.2, z: -1.6, height: 2.3, spread: .85},
+  {kind: 'green', x: 7.3, z: .5, height: 2.1, spread: .8},
+  {kind: 'pine', x: 7.2, z: 2.6, height: 2.4, spread: .75},
+  {kind: 'shrub', x: -2.2, z: 4.4, height: .45, spread: .45},
+  {kind: 'shrub', x: 2.0, z: 4.4, height: .45, spread: .45},
+];
+
+export function edgeTreePlan() {
+  return EDGE_TREES.map((tree, index) => ({...tree, seed: 401 + index * 31}));
+}

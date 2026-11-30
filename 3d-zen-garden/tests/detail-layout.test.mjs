@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as layout from '../dist/detail-layout.mjs';
 import {roofSurfaceAt, roofTilePlan, scatterEllipse, gardenGroundcoverPlan, gardenMeadowPlan, bridgePlankPlan} from '../dist/detail-layout.mjs';
 
@@ -136,4 +137,46 @@ test('the placed bridge spans the pond with both ends on its banks', async () =>
     const nearShore = [-.35, 0, .35].some(d => !isInGardenPond(end.x + d, end.z + d));
     assert.ok(nearShore, `bridge end at ${end.x.toFixed(2)},${end.z.toFixed(2)} reaches the bank`);
   }
+});
+
+test('edge trees frame both sides of the garden without blocking stations, water or lanterns', async () => {
+  const {isInWaterway} = await import('../dist/connected-waterway.mjs');
+  const {stationAnchors} = await import('../dist/station-layout.mjs');
+  assert.equal(typeof layout.edgeTreePlan, 'function', 'detail-layout exports edgeTreePlan');
+  const trees = layout.edgeTreePlan();
+  const kinds = kind => trees.filter(tree => tree.kind === kind);
+  assert.equal(kinds('maple').length, 4, 'four red maples');
+  assert.equal(kinds('green').length, 3);
+  assert.equal(kinds('pine').length, 1);
+  assert.equal(kinds('shrub').length, 2);
+  assert.equal(trees.length, 10);
+  const lanterns = [[-7.1, -4.15], [6.95, -3.9], [-6.95, 3.9], [6.95, 3.9]];
+  for (const tree of trees) {
+    const where = `${tree.kind} at ${tree.x},${tree.z}`;
+    if (tree.kind === 'shrub') assert.ok(tree.z >= 4.2 && tree.height <= .6, `${where}: low, along the front edge`);
+    else assert.ok(Math.abs(tree.x) >= 5.9 && tree.height <= 2.5, `${where}: along a side edge, below the pavilion`);
+    assert.ok(Math.abs(tree.x) <= 7.4 && Math.abs(tree.z) <= 4.45, `${where}: on the platform`);
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+      assert.equal(isInWaterway(tree.x + Math.cos(a) * .3, tree.z + Math.sin(a) * .3), false, `${where}: trunk stays dry`);
+    }
+    for (const [lx, lz] of lanterns) assert.ok(Math.hypot(tree.x - lx, tree.z - lz) >= .8, `${where}: clear of the lantern at ${lx},${lz}`);
+    for (const [place, [ax, , az]] of Object.entries(stationAnchors)) {
+      assert.ok(Math.hypot(tree.x - ax, tree.z - az) >= 2.4, `${where}: clear of station ${place}`);
+    }
+    assert.ok(!route.journeyStones.some(s => Math.hypot(s.x - tree.x, s.z - tree.z) < 1), `${where}: off the path`);
+  }
+  assert.ok(kinds('maple').some(t => t.x < 0) && kinds('maple').some(t => t.x > 0 && t.z < -3), 'maples down the left and in the top-right corner, like the picture');
+  assert.ok(trees.some(t => t.x < -5.9 && t.z > 2.5) && trees.some(t => t.x > 5.9 && t.z > 2), 'both front-side strips are covered');
+  assert.deepEqual(trees, layout.edgeTreePlan(), 'deterministic');
+});
+
+test('the diorama builds the edge trees from a few shared instanced shapes', () => {
+  const diorama = readFileSync(new URL('../dist/detail-diorama.js', import.meta.url), 'utf8');
+  assert.match(diorama, /edgeTreePlan/);
+  assert.match(diorama, /function addEdgeTrees\(scene\)/);
+  assert.match(diorama, /addEdgeTrees\(scene\);/);
+  const body = diorama.slice(diorama.indexOf('function addEdgeTrees(scene)'));
+  const builder = body.slice(0, body.indexOf('\n}\n'));
+  assert.equal((builder.match(/new THREE\.InstancedMesh\(/g) ?? []).length, 3, 'trunks, canopy blobs and pine cones: three draw calls');
+  assert.doesNotMatch(builder, /new THREE\.Mesh\(/, 'no per-tree meshes');
 });

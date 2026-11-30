@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {journeyPlantPlan} from './detail-layout.mjs?v=6';
+import {journeyPlantPlan} from './detail-layout.mjs?v=7';
 
 const moss = new THREE.MeshStandardMaterial({color: 0x56764a, roughness: 1});
 const darkMoss = new THREE.MeshStandardMaterial({color: 0x405e3d, roughness: 1});

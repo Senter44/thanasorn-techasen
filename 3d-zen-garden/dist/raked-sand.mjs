@@ -1,5 +1,5 @@
 import {stationAnchors} from './station-layout.mjs?v=4';
-import {waterwayEllipse} from './connected-waterway.mjs?v=9';
+import {waterwayEllipse, gardenPondEllipse} from './connected-waterway.mjs?v=9';
 
 // Tuned visually: change these, not the shader text.
 export const RAKE_PERIOD = .34;
@@ -7,12 +7,21 @@ export const RAKE_RING_WIDTH = 4 * RAKE_PERIOD;
 export const RAKE_LINE_WIDTH = .26;
 export const RAKE_DEPTH = .22;
 const RAKE_POND_GROWTH = .25;
+// The big pond's rim rocks reach further out than the pool's pebbles.
+const RAKE_GARDEN_POND_GROWTH = .45;
 const RAKE_RING_RADIUS = 1.75;
 const RAKE_BLEND = .6;
+// The pavilion platform, as a rounded rectangle the rings flow around.
+const PAVILION_CENTER = {x: -4, z: -2};
+const PAVILION_HALF_SIZE = {x: 2.1, z: 1.6};
+const PAVILION_GROWTH = .3;
+// Away from the rings, the raked lines wave gently instead of running dead straight.
+export const RAKE_WAVE_AMPLITUDE = .16;
+export const RAKE_WAVE_FREQUENCY = .8;
 
 const RIDGE_MATERIAL = 'Fine warm sand ridges';
 const SAND_MESH = 'GardenSand';
-const CACHE_KEY = 'raked-sand-v1';
+const CACHE_KEY = 'raked-sand-v2';
 
 const meshMaterials = mesh => Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 
@@ -33,8 +42,12 @@ export function removeGlbRakeLines(root) {
 const glsl = value => Number.isInteger(value) ? value.toFixed(1) : String(value);
 const vec2 = (x, z) => `vec2(${glsl(x)},${glsl(z)})`;
 
+function ellipseDistance(ellipse, growth) {
+  const {center, radiusX, radiusZ, rotation} = ellipse;
+  return `rakeEllipseDistance(p,${vec2(center.x, center.z)},${vec2(Math.cos(rotation), Math.sin(rotation))},${vec2(radiusX, radiusZ)},${glsl(growth)})`;
+}
+
 function fragmentFunctions() {
-  const pond = waterwayEllipse;
   const [bambooX, , bambooZ] = stationAnchors.about;
   const [stackX, , stackZ] = stationAnchors.projects;
   return `varying vec3 vRakePosition;
@@ -43,31 +56,40 @@ const float RAKE_PERIOD=${glsl(RAKE_PERIOD)};
 const float RAKE_RING_WIDTH=${glsl(RAKE_RING_WIDTH)};
 const float RAKE_LINE_WIDTH=${glsl(RAKE_LINE_WIDTH)};
 const float RAKE_DEPTH=${glsl(RAKE_DEPTH)};
+const float RAKE_WAVE_AMPLITUDE=${glsl(RAKE_WAVE_AMPLITUDE)};
+const float RAKE_WAVE_FREQUENCY=${glsl(RAKE_WAVE_FREQUENCY)};
 // Approximate ellipse distance (k0*(k0-1)/k1), grown to cover the bank stones.
-float rakePondDistance(vec2 p){
-  vec2 q=p-${vec2(pond.center.x, pond.center.z)};
-  q=vec2(${glsl(Math.cos(pond.rotation))}*q.x+${glsl(Math.sin(pond.rotation))}*q.y,${glsl(-Math.sin(pond.rotation))}*q.x+${glsl(Math.cos(pond.rotation))}*q.y);
-  vec2 radii=${vec2(pond.radiusX, pond.radiusZ)};
+float rakeEllipseDistance(vec2 p,vec2 center,vec2 turn,vec2 radii,float growth){
+  vec2 q=p-center;
+  q=vec2(turn.x*q.x+turn.y*q.y,-turn.y*q.x+turn.x*q.y);
   float k0=length(q/radii);
   float k1=length(q/(radii*radii));
-  return k0*(k0-1.)/max(k1,1e-4)-${glsl(RAKE_POND_GROWTH)};
+  return k0*(k0-1.)/max(k1,1e-4)-growth;
+}
+// Rounded-rectangle distance around the pavilion platform.
+float rakePavilionDistance(vec2 p){
+  vec2 d=abs(p-${vec2(PAVILION_CENTER.x, PAVILION_CENTER.z)})-${vec2(PAVILION_HALF_SIZE.x, PAVILION_HALF_SIZE.z)};
+  return length(max(d,0.))+min(max(d.x,d.y),0.)-${glsl(PAVILION_GROWTH)};
 }
 float rakeUnion(float a,float b){
   float h=max(${glsl(RAKE_BLEND)}-abs(a-b),0.)/${glsl(RAKE_BLEND)};
   return min(a,b)-h*h*${glsl(RAKE_BLEND)}*.25;
 }
 float rakeRingDistance(vec2 p){
+  float pool=${ellipseDistance(waterwayEllipse, RAKE_POND_GROWTH)};
+  float pond=${ellipseDistance(gardenPondEllipse, RAKE_GARDEN_POND_GROWTH)};
   float clearing=length(p-${vec2(bambooX, bambooZ)})-${glsl(RAKE_RING_RADIUS)};
   float stack=length(p-${vec2(stackX, stackZ)})-${glsl(RAKE_RING_RADIUS)};
-  return rakeUnion(rakeUnion(rakePondDistance(p),clearing),stack);
+  return rakeUnion(rakeUnion(rakeUnion(rakeUnion(pool,pond),clearing),stack),rakePavilionDistance(p));
 }
 `;
 }
 
-// Rings follow the pond, the bamboo clearing and the stone stack; further out the lines run straight along x.
+// Rings follow the pool, the pond, the bamboo clearing, the stone stack and the pavilion;
+// further out the lines run along x with a gentle wave.
 const mapFragment = `#include <map_fragment>
 float rakeDistance=rakeRingDistance(vRakePosition.xz);
-float rake=rakeDistance<RAKE_RING_WIDTH?rakeDistance:vRakePosition.z;
+float rake=rakeDistance<RAKE_RING_WIDTH?rakeDistance:vRakePosition.z+RAKE_WAVE_AMPLITUDE*sin(vRakePosition.x*RAKE_WAVE_FREQUENCY);
 float rakePhase=rake/RAKE_PERIOD;
 float rakeEdge=max(fwidth(rakePhase),1e-4)*.75;
 float rakeFade=1.-smoothstep(.22,.5,fwidth(rake)/RAKE_PERIOD);
