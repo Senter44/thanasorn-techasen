@@ -1,0 +1,87 @@
+/* Side rail: the interests notes and the CV, pinned to the right edge like bookmark tabs. */
+.side-rail {
+  --rail-ink: var(--ink, #263d31);
+  --rail-paper: #f3f0e7;
+  --rail-edge: #bfc5b0;
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.side-rail a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 9px 14px;
+  writing-mode: vertical-rl;
+  background: var(--rail-paper);
+  color: var(--rail-ink);
+  border: 1px solid var(--rail-edge);
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  box-shadow: -6px 8px 22px #24351e1f;
+  font-size: 13px;
+  letter-spacing: .4px;
+  transform: translateX(4px);
+  transition: transform .2s ease-out, background-color .2s, color .2s;
+}
+
+.side-rail .rail-mark {
+  writing-mode: horizontal-tb;
+  font-size: 12px;
+  color: #7d876c;
+}
+
+.side-rail a:last-child {
+  background: var(--rail-ink);
+  color: #f6f3ea;
+  border-color: var(--rail-ink);
+}
+
+.side-rail a:last-child .rail-mark { color: #c6daac; }
+
+.side-rail a:hover,
+.side-rail a:focus-visible { transform: translateX(0); }
+
+.side-rail a:first-child:hover { background: #e4e8d8; }
+
+[data-theme='dark'] .side-rail {
+  --rail-paper: #1d2a26;
+  --rail-edge: #3e5148;
+  --rail-ink: #d9e2d3;
+}
+
+[data-theme='dark'] .side-rail a:last-child { color: #13201c; }
+[data-theme='dark'] .side-rail a:last-child .rail-mark { color: #3f5a3d; }
+[data-theme='dark'] .side-rail a:first-child:hover { background: #26362f; }
+
+/* Narrow screens have no spare edge, so the tabs sit in a row under the header instead. */
+@media (max-width: 900px) {
+  .side-rail {
+    position: static;
+    transform: none;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding: 12px 4.5% 0;
+  }
+
+  .side-rail a {
+    writing-mode: horizontal-tb;
+    padding: 8px 14px;
+    border: 1px solid var(--rail-edge);
+    border-radius: 20px;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .side-rail .rail-mark { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-rail a { transition: none; }
+}

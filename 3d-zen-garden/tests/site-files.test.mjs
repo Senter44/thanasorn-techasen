@@ -156,3 +156,13 @@ test('high-detail preview keeps its photographic stone maps local and web-sized'
     assert.equal(bytes[1], 0xd8);
   }
 });
+test('interests and CV live in a side rail, and the footer no longer links the original garden', () => {
+  const rail = html.match(/<aside class="side-rail"[^>]*>([\s\S]*?)<\/aside>/);
+  assert.ok(rail, 'side rail exists');
+  assert.match(rail[1], /href="https:\/\/senter44\.github\.io\/learning-notes\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.match(rail[1], /href="\.\/assets\/thanasorn-techasen-cv\.pdf" download/);
+  const footer = html.match(/<footer class="site-footer">([\s\S]*?)<\/footer>/)[1];
+  assert.doesNotMatch(footer, /original garden|chatgpt\.site|learning-notes|cv\.pdf/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/side-rail\.css\?v=1">/);
+  assert.ok(existsSync(new URL('../dist/side-rail.css', import.meta.url)));
+});

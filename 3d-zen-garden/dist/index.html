@@ -7,13 +7,14 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23111c20'/%3E%3Cpath d='M9 12h22M20 12v19' stroke='%23c6daac' stroke-width='4'/%3E%3C/svg%3E">
   <script src="./theme-init.js?v=1"></script>
   <script src="./language-init.js?v=1"></script>
-  <link rel="stylesheet" href="./garden.css?v=2"><link rel="stylesheet" href="./three-garden.css?v=23"><link rel="stylesheet" href="./theme.css?v=1"><link rel="stylesheet" href="./language.css?v=7">
+  <link rel="stylesheet" href="./garden.css?v=2"><link rel="stylesheet" href="./three-garden.css?v=23"><link rel="stylesheet" href="./theme.css?v=1"><link rel="stylesheet" href="./language.css?v=7"><link rel="stylesheet" href="./side-rail.css?v=1">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
   <script type="module" src="./main.js?v=three-49"></script>
 </head>
 <body>
   <a class="skip-link" href="#destinations">Skip to portfolio navigation</a>
   <header class="site-header"><a class="identity" href="./" aria-label="Thanasorn Techasen, home"><span class="monogram" aria-hidden="true">tt.</span><span>Thanasorn Techasen<small>Backend & cloud engineer</small></span></a><div class="header-actions"><span class="location">BANGKOK, THAILAND</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode"><span id="theme-button-label" aria-hidden="true">Dark</span></button><button type="button" class="quiet-button" data-open="contact">Let’s talk ↗</button></div></header>
+  <aside class="side-rail" aria-label="More about me"><a href="https://senter44.github.io/learning-notes/" target="_blank" rel="noopener noreferrer"><span class="rail-mark" aria-hidden="true">✦</span><span class="rail-text">What I'm interested in ↗</span></a><a href="./assets/thanasorn-techasen-cv.pdf" download><span class="rail-mark" aria-hidden="true">↓</span><span class="rail-text">Download CV ↓</span></a></aside>
   <main>
     <div class="garden-heading"><div><p class="eyebrow">AN EXPLORABLE 3D PORTFOLIO</p><h1>A garden of <em>possibilities.</em></h1></div><div class="heading-controls"><div class="language-switch"><label for="language-select">Language</label><span class="language-field"><select id="language-select"><option value="en" lang="en">English</option><option value="th" lang="th">ไทย</option></select><span class="language-chevron" aria-hidden="true"></span></span></div><div class="view-switch" role="group" aria-label="Portfolio view"><button id="map-view" type="button" aria-pressed="true">3D garden</button><button id="list-view" type="button" aria-pressed="false">Quick view</button></div></div></div>
     <div class="garden-layout" id="garden-layout">
@@ -49,7 +50,7 @@
     <nav id="destinations" class="destination-nav" aria-label="Explore portfolio"><button data-open="projects"><span>01</span> Work</button><button data-open="experience"><span>02</span> Journey</button><button data-open="about"><span>03</span> About</button><button data-open="toolkit"><span>04</span> Skills & CV</button><button data-open="contact"><span>05</span> Contact</button></nav>
     <p class="garden-caption">Different paths. One curious engineer.<span>Explore at your own pace.</span></p>
   </main>
-  <footer class="site-footer"><span>© 2026 Thanasorn Techasen</span><a href="https://thanasorn-portfolio-study.mlbs-9651.chatgpt.site/" target="_blank" rel="noopener noreferrer">View the original garden ↗</a><a href="https://senter44.github.io/learning-notes/" target="_blank" rel="noopener noreferrer">What I'm interested in ↗</a><a href="./assets/thanasorn-techasen-cv.pdf" download>Download CV ↓</a></footer>
+  <footer class="site-footer"><span>© 2026 Thanasorn Techasen</span></footer>
   <noscript><p class="no-script">Enable JavaScript to explore the garden, or <a href="./assets/thanasorn-techasen-cv.pdf">read my CV</a>.</p></noscript>
   <dialog id="detail-dialog" aria-labelledby="detail-title">
     <div class="panel-toolbar"><span id="detail-location" class="eyebrow"></span><button id="close-detail" class="close-button" type="button" aria-label="Close details and return to garden">✕</button></div>
