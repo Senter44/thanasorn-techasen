@@ -1,6 +1,6 @@
 import {createState, navigate, setView, toggleMotion, shouldAnimate, toggleGardenTime} from './garden-state.mjs?v=1';
 import {resolveTheme, toggleTheme, themeButtonLabel} from './theme-state.mjs?v=1';
-import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=4';
+import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=7';
 const $ = selector => document.querySelector(selector);
 const languageSelect = $('#language-select');
 let language = resolveLanguage(document.documentElement.lang, navigator.language);

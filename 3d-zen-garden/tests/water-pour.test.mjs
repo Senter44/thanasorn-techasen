@@ -126,5 +126,5 @@ test('shader and module URLs are versioned through the whole importer chain', ()
   assert.match(source('particle-water.mjs'), /\.\/fluid\/solver\.mjs\?v=3/);
   assert.match(source('scene.js'), /\.\/particle-water\.mjs\?v=9/);
   assert.match(source('main.js'), /\.\/scene\.js\?v=38/);
-  assert.match(source('index.html'), /\.\/main\.js\?v=three-49/);
+  assert.match(source('index.html'), /\.\/main\.js\?v=three-52/);
 });

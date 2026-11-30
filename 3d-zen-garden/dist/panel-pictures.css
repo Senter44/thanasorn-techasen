@@ -1,0 +1,15 @@
+/* Header pictures for the reading panels that had none, cropped from the same garden
+   illustration as the about and contact panels (and the quick-view cards). */
+.panel-garden {
+  height: 180px;
+  margin: 8px -32px 25px;
+  background: url('./assets/zen-map-v1.png') 50% 50% / 160%;
+}
+
+.panel-garden-rocks { background-position: 88% 25%; }
+.panel-garden-path { background-position: 48% 56%; }
+.panel-garden-pavilion { background-position: 27% 18%; }
+
+@media (max-width: 520px) {
+  .panel-garden { margin-inline: -22px; }
+}

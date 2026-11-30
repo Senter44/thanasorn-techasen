@@ -33,3 +33,20 @@ test('Thai copy covers the page, destinations, and detail text', () => {
   assert.equal(hasThaiTranslation('TypeScript'), false);
   assert.equal(translateText('TypeScript', 'th'), 'TypeScript');
 });
+
+test('the fuller panel text has Thai copy too', () => {
+  for (const source of [
+    'A shared AWS CDK Lambda stack construct that all 24 services reuse.',
+    'Payment provider integrations, built together with the payment team.',
+    'RF internship', 'Ship', 'Pipelines, local stacks and release checks.',
+    'Senior project: a smartphone ECG and heart-rate analysis system.',
+    'Today I own TypeScript microservices end to end: API design, AWS CDK infrastructure and multi-stage CI/CD, for e-commerce checkout, payment integrations and a global CMS.',
+  ]) assert.match(translateText(source, 'th'), /[ก-๙]/u, source);
+});
+
+test('the AI experience text has Thai copy too', () => {
+  for (const source of ['What I have built', 'AI-assisted engineering', 'Owner agents', 'Second brain', 'AI tools', 'Agents that work as a team.',
+    'A shared brainstorm space where Claude Code and Codex trade ideas in rounds, with every answer labelled by model.']) {
+    assert.match(translateText(source, 'th'), /[ก-๙]/u, source);
+  }
+});

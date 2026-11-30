@@ -35,7 +35,7 @@ test('language dropdown offers English and Thai with an accessible label', () =>
   assert.match(html, /src="\.\/language-init\.js\?v=1"/);
   assert.match(html, /href="\.\/language\.css\?v=7"/);
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
-  assert.match(main, /i18n\.mjs\?v=4/);
+  assert.match(main, /i18n\.mjs\?v=7/);
   assert.match(main, /applyLanguage\(languageSelect\.value\)/);
 });
 test('language choices remain outside the 3D garden and before view controls', () => {
@@ -136,7 +136,7 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(diorama, /detail-layout\.mjs\?v=7/);
   assert.match(main, /scene\.js\?v=38/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-49/);
+  assert.match(html, /main\.js\?v=three-52/);
 });
 
 test('the garden no longer installs or animates tree wind',()=>{
@@ -165,4 +165,36 @@ test('interests and CV live in a side rail, and the footer no longer links the o
   assert.doesNotMatch(footer, /original garden|chatgpt\.site|learning-notes|cv\.pdf/);
   assert.match(html, /<link rel="stylesheet" href="\.\/side-rail\.css\?v=1">/);
   assert.ok(existsSync(new URL('../dist/side-rail.css', import.meta.url)));
+});
+test('every reading panel opens with a garden picture', () => {
+  for (const place of ['projects','experience','about','toolkit','contact']) {
+    const start = html.indexOf(`data-panel="${place}"`);
+    const head = html.slice(start, html.indexOf('class="panel-intro"', start));
+    assert.match(head, new RegExp(`<div class="${place === 'about' || place === 'contact' ? place : 'panel'}-garden[^"]*" aria-hidden="true"></div>`), `${place} has a picture`);
+  }
+  assert.match(html, /<link rel="stylesheet" href="\.\/panel-pictures\.css\?v=1">/);
+  const css = readFileSync(new URL('../dist/panel-pictures.css', import.meta.url), 'utf8');
+  for (const name of ['rocks','path','pavilion']) assert.match(css, new RegExp(`\.panel-garden-${name}`));
+});
+test('panels carry the fuller CV detail: four toolkit groups, five journey steps, longer contribution lists', () => {
+  const toolkit = html.slice(html.indexOf('data-panel="toolkit"'), html.indexOf('data-panel="contact"'));
+  assert.equal((toolkit.match(/class="toolkit-number"/g) ?? []).length, 4);
+  for (const skill of ['GitHub Actions', 'LocalStack', 'CloudFront', 'Secrets Manager', 'Express', 'LaunchDarkly']) assert.match(toolkit, new RegExp(`<span>${skill}</span>`));
+  const journey = html.slice(html.indexOf('data-panel="experience"'), html.indexOf('data-panel="about"'));
+  assert.equal((journey.match(/<details/g) ?? []).length, 5);
+  const platform = html.slice(html.indexOf('data-project-panel="platform"'), html.indexOf('data-project-panel="commerce"'));
+  assert.equal((platform.match(/<li>/g) ?? []).length, 5);
+  assert.doesNotMatch(html, /\[X\]/, 'no CV placeholders leak onto the page');
+});
+test('AI tools have their own tab, naming the second brain, and the toolkit lists them', () => {
+  assert.match(html, /<button data-project="ai" aria-pressed="false">AI tools<\/button>/);
+  const ai = html.slice(html.indexOf('data-project-panel="ai"'), html.indexOf('data-panel="experience"'));
+  assert.match(ai, /<h4>What I have built<\/h4>/);
+  assert.match(ai, /Agent Workspace: a local dashboard that connects Claude and Codex through ACP/);
+  assert.match(ai, /<li>Second brain: /);
+  assert.match(ai, /<span>Second brain<\/span>/);
+  const practice = html.slice(html.indexOf('data-project-panel="practice"'), html.indexOf('data-project-panel="ai"'));
+  assert.doesNotMatch(practice, /What I have built/, 'the AI list lives only in the AI tab');
+  const toolkit = html.slice(html.indexOf('data-panel="toolkit"'), html.indexOf('data-panel="contact"'));
+  for (const skill of ['Codex', 'ACP', 'Owner agents', 'Second brain', 'Builder / reviewer loops']) assert.match(toolkit, new RegExp(`<span>${skill}</span>`));
 });
