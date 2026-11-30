@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {isInWaterway} from './connected-waterway.mjs?v=8';
+import {isInWaterway} from './connected-waterway.mjs?v=9';
 
 // Values were tuned visually. The restoring term keeps a steady pour from settling into one static dent.
 const WAVE_SPEED=.62,WAVE_DAMPING=.6,WAVE_RESTORE=10;

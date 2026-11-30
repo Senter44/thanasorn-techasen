@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {bridgePlankPlan, gardenGroundcoverPlan, gardenMeadowPlan, gardenMeadowTuftPlan, journeyGravelPlan, roofTilePlan} from './detail-layout.mjs?v=5';
+import {BRIDGE_LAYOUT_CENTER, BRIDGE_PLACEMENT, bambooGrovePlan, bridgePlankPlan, gardenGroundcoverPlan, gardenMeadowPlan, gardenMeadowTuftPlan, journeyGravelPlan, roofTilePlan} from './detail-layout.mjs?v=6';
 
 const leafColors = [0x52754b, 0x618257, 0x789366, 0x667b50, 0x597963].map(color => new THREE.Color(color));
 const slateColors = [0x52695d, 0x5d715f, 0x6b7865, 0x4b635b, 0x76816b, 0x586d64, 0x657766].map(color => new THREE.Color(color));
@@ -193,9 +193,7 @@ function addBambooThicket(scene) {
   const culm = new THREE.MeshStandardMaterial({color: 0x6d854b, roughness: .78});
   const node = new THREE.MeshStandardMaterial({color: 0x486538, roughness: .85});
   const foliage = new THREE.MeshStandardMaterial({color: 0x648953, side: THREE.DoubleSide, roughness: .9});
-  const stalks = [[-3.07,2.06,2.65],[-2.82,2.72,2.9],[-3.18,3.48,2.42],[-5.11,3.74,2.55],[-5.35,1.76,2.36]];
-  stalks.forEach(([x,z,height], index) => {
-    const radius = .035 + (index % 3) * .006;
+  bambooGrovePlan().forEach(({x, z, height, radius}, index) => {
     cylinder(group, 'SegmentedBambooCulm', x, height / 2 + .04, z, radius * .78, radius, height, culm);
     for (let i = 1; i <= 5; i++) {
       const y = .04 + height * i / 6;
@@ -267,7 +265,12 @@ function addPondBridge(scene) {
       cylinder(group, 'BridgePostCap', x, y + .34, z, .05, .05, .035, brass);
     }
   }
-  scene.add(group);
+  group.position.set(-BRIDGE_LAYOUT_CENTER.x, 0, -BRIDGE_LAYOUT_CENTER.z);
+  const placement = new THREE.Group(); placement.name = 'PondBridgePlacement';
+  placement.position.set(BRIDGE_PLACEMENT.x, 0, BRIDGE_PLACEMENT.z);
+  placement.rotation.y = BRIDGE_PLACEMENT.yaw;
+  placement.add(group);
+  scene.add(placement);
 }
 
 export function addDetailedDiorama(scene) {

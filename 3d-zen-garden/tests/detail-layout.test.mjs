@@ -41,7 +41,7 @@ test('each portfolio landmark has ample bounded groundcover', () => {
   assert.ok(Object.values(plan).flat().length < 450);
 });
 
-test('pond bridge has a low, symmetric arch inside the water footprint', () => {
+test('pond bridge plank plan has a low, symmetric arch', () => {
   const planks = bridgePlankPlan();
   assert.equal(planks.length, 11);
   assert.ok(planks.every(plank => plank.x > 2.8 && plank.x < 5.2 && plank.z === 3.03));
@@ -75,7 +75,7 @@ test('meadow patches leave the central sand open for the rake lines', () => {
 test('groundcover uses the reduced tuft counts and still has 30 points per landmark', () => {
   const plan = gardenGroundcoverPlan();
   // Contact needs 34 raw tufts to keep 30 after the stone clearance filter.
-  const caps = {projects: 36, about: 32, toolkit: 32, contact: 34, experience: 3 * route.journeyStones.length};
+  const caps = {projects: 36, about: 44, toolkit: 32, contact: 34, experience: 4 * route.journeyStones.length};
   for (const [station, cap] of Object.entries(caps)) {
     assert.ok(plan[station].length <= cap, `${station} has ${plan[station].length}, cap ${cap}`);
     assert.ok(plan[station].length >= 30, `${station} keeps 30 points, has ${plan[station].length}`);
@@ -91,4 +91,49 @@ test('each meadow patch gets 20 tufts inside its own ellipse', () => {
 test('route gravel is reduced to 8 per stone before filtering', () => {
   assert.ok(layout.journeyGravelPlan().length <= 8 * route.journeyStones.length);
   assert.ok(layout.journeyGravelPlan().length > 40);
+});
+
+test('a fuller bamboo grove stands behind and beside the shishi-odoshi, never in front of its pool', async () => {
+  const {isInWaterway} = await import('../dist/connected-waterway.mjs');
+  assert.equal(typeof layout.bambooGrovePlan, 'function', 'detail-layout exports bambooGrovePlan');
+  const stalks = layout.bambooGrovePlan();
+  assert.ok(stalks.length >= 12 && stalks.length <= 24, `${stalks.length} stalks`);
+  for (const original of [[-3.07, 2.06], [-2.82, 2.72], [-5.35, 1.76]]) {
+    assert.ok(stalks.some(s => s.x === original[0] && s.z === original[1]), `keeps the original stalk at ${original}`);
+  }
+  for (const {x, z, height, radius} of stalks) {
+    assert.ok(x > -6.6 && x < -2.2 && z > 1, `stalk ${x},${z} stays around the bottom-left lawn`);
+    assert.ok(z <= 3.3, `stalk ${x},${z} would stand in front of the pool and hide it`);
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+      assert.equal(isInWaterway(x + Math.cos(a) * .2, z + Math.sin(a) * .2), false, `stalk ${x},${z} stands clear of the pool`);
+    }
+    assert.ok(!route.journeyStones.some(s => Math.hypot(s.x - x, s.z - z) < s.along + .25), `stalk ${x},${z} is off the stepping stones`);
+    assert.ok(!(x > -4.7 && x < -3.2 && z > 1.3 && z < 2.75), `stalk ${x},${z} keeps clear of the shishi-odoshi rig`);
+    assert.ok(height >= 1.8 && height <= 2.9, `height ${height}`);
+    assert.ok(radius >= .028 && radius <= .05, `radius ${radius}`);
+  }
+  for (let i = 0; i < stalks.length; i++) {
+    for (let j = i + 1; j < stalks.length; j++) {
+      assert.ok(Math.hypot(stalks[i].x - stalks[j].x, stalks[i].z - stalks[j].z) > .12, `stalks ${i} and ${j} do not overlap`);
+    }
+  }
+  assert.deepEqual(stalks, layout.bambooGrovePlan(), 'deterministic');
+});
+
+test('groundcover tufts never sit under the pool or pond water', async () => {
+  const {isInWaterway} = await import('../dist/connected-waterway.mjs');
+  for (const [station, points] of Object.entries(gardenGroundcoverPlan())) {
+    for (const {x, z} of points) assert.equal(isInWaterway(x, z), false, `${station} tuft at ${x.toFixed(2)},${z.toFixed(2)} is under water`);
+  }
+});
+
+test('the placed bridge spans the pond with both ends on its banks', async () => {
+  const {isInGardenPond} = await import('../dist/connected-waterway.mjs');
+  const planks = bridgePlankPlan().map(layout.placeBridgePoint);
+  const middle = planks[Math.floor(planks.length / 2)];
+  assert.ok(isInGardenPond(middle.x, middle.z), `bridge middle at ${middle.x.toFixed(2)},${middle.z.toFixed(2)} is over the water`);
+  for (const end of [planks[0], planks.at(-1)]) {
+    const nearShore = [-.35, 0, .35].some(d => !isInGardenPond(end.x + d, end.z + d));
+    assert.ok(nearShore, `bridge end at ${end.x.toFixed(2)},${end.z.toFixed(2)} reaches the bank`);
+  }
 });

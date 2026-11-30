@@ -2,14 +2,22 @@ import * as THREE from './vendor/three.module.js';
 import {rockRelief} from './surface-pattern.mjs';
 import {fountainCycle} from './garden-math.mjs?v=2';
 
-// One closed oval replaces both the bamboo basin and the lower pond.
-const pondCenter = new THREE.Vector2(3.03, .35);
+// The shishi-odoshi's small stone pool on the moss lawn (station 03), centred on
+// the authored basin. The bamboo pours here, so the live water and ripples use it.
+const pondCenter = new THREE.Vector2(-4.95, 2.7);
 // Shared with the raked sand shader, so the rings follow the real shoreline.
 export const waterwayEllipse = Object.freeze({
   center: Object.freeze({x: pondCenter.x, z: pondCenter.y}),
-  radiusX: 1.15,
-  radiusZ: 3.25,
-  rotation: -.34,
+  radiusX: .95,
+  radiusZ: .78,
+  rotation: 0,
+});
+// The authored Blender pond (station 05) at the bottom right, kept as calm water.
+export const gardenPondEllipse = Object.freeze({
+  center: Object.freeze({x: 4.05, z: 2.45}),
+  radiusX: 1.75,
+  radiusZ: 1.15,
+  rotation: 0,
 });
 const shore = new THREE.EllipseCurve(pondCenter.x, pondCenter.y, waterwayEllipse.radiusX, waterwayEllipse.radiusZ, 0, Math.PI * 2, false, waterwayEllipse.rotation);
 const contour = shore.getPoints(128).slice(0, -1);
@@ -19,13 +27,27 @@ export function waterwayOutline() {
   return contour.map(point => point.clone());
 }
 
-export function isInWaterway(x, z) {
+function isInsidePolygon(points, x, z) {
   let inside = false;
-  for (let i = 0, j = contour.length - 1; i < contour.length; j = i++) {
-    const a = contour[i], b = contour[j];
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const a = points[i], b = points[j];
     if ((a.y > z) !== (b.y > z) && x < (b.x - a.x) * (z - a.y) / (b.y - a.y) + a.x) inside = !inside;
   }
   return inside;
+}
+
+export function isInShishiPool(x, z) {
+  return isInsidePolygon(contour, x, z);
+}
+
+export function isInGardenPond(x, z) {
+  const {center, radiusX, radiusZ} = gardenPondEllipse;
+  return ((x - center.x) / radiusX) ** 2 + ((z - center.z) / radiusZ) ** 2 < 1;
+}
+
+// Any standing water: plants, gravel and stepping stones keep clear of both.
+export function isInWaterway(x, z) {
+  return isInShishiPool(x, z) || isInGardenPond(x, z);
 }
 
 export function waterwayHeight() {
@@ -91,9 +113,10 @@ function clearWaterFootprint(scene) {
 // Rim stones: radius (largest horizontal half-width), neighbour spacing as a share
 // of the two radii, and the cap on a single step. Spacing below the sum of the
 // narrowest half-widths (.88 of the radius) keeps neighbours overlapping.
-const BANK_RADIUS_MIN = .13, BANK_RADIUS_RANGE = .13;
+// Sized for the small shishi-odoshi pool: pebbles rather than boulders.
+const BANK_RADIUS_MIN = .08, BANK_RADIUS_RANGE = .08;
 const BANK_SPACING_MIN = .55, BANK_SPACING_RANGE = .23;
-const BANK_STEP_LIMIT = .36;
+const BANK_STEP_LIMIT = .22;
 const BANK_SQUASH = .88, BANK_HEIGHT = .65;
 const BANK_MOSS_MIN = 8, BANK_MOSS_MAX = 12;
 
@@ -150,7 +173,7 @@ function addBanks(group, sourceMaterial) {
   const rocks = new THREE.InstancedMesh(geometry, material, plan.length);
   rocks.name = 'PondConnectedBank';
   rocks.castShadow = rocks.receiveShadow = true;
-  rocks.userData.destination = 'contact';
+  rocks.userData.destination = 'about';
   const moss = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({color: 0x557344, roughness: 1}), BANK_MOSS_MAX);
   moss.name = 'WaterwayBankMoss'; moss.receiveShadow = true;
   const dummy = new THREE.Object3D();
@@ -176,28 +199,6 @@ function addBanks(group, sourceMaterial) {
   rocks.instanceColor.needsUpdate = true;
   group.add(rocks, moss);
   return rocks;
-}
-
-function addFlow(group) {
-  const center = new THREE.CatmullRomCurve3([[2.05,-1.12],[2.35,-.55],[2.85,0],[3.15,.48],[3.65,1.3]]
-    .map(([x,z]) => new THREE.Vector3(x, 0, z)));
-  const lines = Array.from({length: 4}, (_, i) => {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12 * 3), 3));
-    const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({color: 0xd0e5ca, transparent: true, opacity: .2, depthWrite: false}));
-    line.name = `StreamFlow_${i}`; line.frustumCulled = false; line.renderOrder = 2; group.add(line);
-    return line;
-  });
-  return time => lines.forEach((line, i) => {
-    const phase = ((time * .11 + i / lines.length) % 1 + 1) % 1;
-    const positions = line.geometry.attributes.position;
-    for (let vertex = 0; vertex < positions.count; vertex++) {
-      const point = center.getPoint(phase * .86 + vertex / (positions.count - 1) * .1);
-      positions.setXYZ(vertex, point.x + (i % 2 ? .055 : -.055), waterwayHeight(point.z) + .008, point.z);
-    }
-    positions.needsUpdate = true;
-    line.material.opacity = Math.sin(phase * Math.PI) * .27;
-  });
 }
 
 function animateSurface(water, ripples) {
@@ -238,17 +239,19 @@ export function addConnectedWaterway({scene, pond, basin, basinWater, selectable
   if (!pond?.isMesh || !basin?.isMesh) return null;
   if (controllers.has(scene)) return controllers.get(scene);
   scene.updateMatrixWorld(true);
-  const oldMeshes = [];
+  const pondMeshes = [];
   scene.traverse(object => {
     if (!object.isMesh) return;
     for (let ancestor = object; ancestor; ancestor = ancestor.parent) {
-      if (ancestor.name.startsWith('Pond')) {oldMeshes.push(object); break;}
+      if (ancestor.name.startsWith('Pond')) {pondMeshes.push(object); break;}
     }
   });
-  const oldBank = oldMeshes.find(object => object !== pond && !/moss/i.test(object.name));
-  // Keep the old geometry for normal scene disposal, but remove both circular
-  // basin pieces from rendering and picking. The bamboo rig remains untouched.
-  oldMeshes.push(basin);
+  // The authored pond stays visible; its basalt only lends the pool banks a material.
+  const oldBank = pondMeshes.find(object => object !== pond && !/moss/i.test(object.name));
+  // The plain torus rim and flat disk of the old basin are replaced by the pool's
+  // stones and animated surface: hide them from rendering and picking, but keep
+  // them in the scene for normal disposal. The bamboo rig remains untouched.
+  const oldMeshes = [basin];
   if (basinWater?.isMesh) oldMeshes.push(basinWater);
   for (const object of oldMeshes) object.visible = false;
   const hidden = new Set(oldMeshes);
@@ -262,7 +265,7 @@ export function addConnectedWaterway({scene, pond, basin, basinWater, selectable
   material.roughness = .2; material.depthWrite = false;
   material.polygonOffset = true; material.polygonOffsetFactor = -1; material.polygonOffsetUnits = -1;
   const water = new THREE.Mesh(waterGeometry(), material);
-  water.name = 'PondConnectedWater'; water.receiveShadow = true; water.userData.destination = 'contact';
+  water.name = 'ShishiPoolWater'; water.receiveShadow = true; water.userData.destination = 'about';
   const bedGeometry = water.geometry.clone();
   bedGeometry.translate(0, -.04, 0);
   const bed = new THREE.Mesh(bedGeometry, new THREE.MeshStandardMaterial({color: 0x4d7060, roughness: .95}));
@@ -271,13 +274,8 @@ export function addConnectedWaterway({scene, pond, basin, basinWater, selectable
   const banks = addBanks(group, oldBank?.material);
   selectable.push(water, banks);
 
-  const bridge = scene.getObjectByName('DetailedPondBridge');
-  if (bridge) {bridge.scale.x = .85; bridge.position.x = 3.82 - 4 * .85;}
-  const pondDetails = scene.getObjectByName('Focus05_Pond');
-  if (pondDetails) {pondDetails.scale.x = .55; pondDetails.position.set(1.57, .06, 0);}
-  const updateFlow = addFlow(group);
   const updateSurface = animateSurface(water, ripples);
-  const setTime = time => {updateFlow(time); updateSurface(time);};
+  const setTime = time => updateSurface(time);
   setTime(0);
   scene.add(group);
   const result = {group, water, setTime};

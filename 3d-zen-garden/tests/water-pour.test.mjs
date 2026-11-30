@@ -124,7 +124,7 @@ test('advance.wgsl applies air drag below 46 outside the bore before the positio
 test('shader and module URLs are versioned through the whole importer chain', () => {
   assert.match(source('fluid/solver.mjs'), /\$\{name\}\.wgsl\?v=3/);
   assert.match(source('particle-water.mjs'), /\.\/fluid\/solver\.mjs\?v=3/);
-  assert.match(source('scene.js'), /\.\/particle-water\.mjs\?v=8/);
-  assert.match(source('main.js'), /\.\/scene\.js\?v=35/);
-  assert.match(source('index.html'), /\.\/main\.js\?v=three-46/);
+  assert.match(source('scene.js'), /\.\/particle-water\.mjs\?v=9/);
+  assert.match(source('main.js'), /\.\/scene\.js\?v=36/);
+  assert.match(source('index.html'), /\.\/main\.js\?v=three-47/);
 });

@@ -3,6 +3,12 @@ import {BambooGeometry as geometry} from './fluid/geometry.mjs?v=2';
 
 const presentationYaw = 70 * Math.PI / 180;
 
+// Overall size of the shishi-odoshi rig. At .04 it stands about 2 units tall, roughly half
+// the pavilion. The water physics copies the rig's transform, so it scales with it.
+export const FOUNTAIN_SCALE = .04;
+// Root height that keeps the post feet on the ground (.02 below the sand) at FOUNTAIN_SCALE.
+export const FOUNTAIN_LIFT = .066;
+
 export function faceBambooTowardCamera(bambooRoot, basin) {
   bambooRoot.updateWorldMatrix(true, true);
   const center = basin.getWorldPosition(new THREE.Vector3());

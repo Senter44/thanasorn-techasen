@@ -10,6 +10,8 @@ const NAME = 'Journey_Honed_gray_stepping_stones';
 const RELIEF = .061;
 const EPSILON = 1e-4;
 const TOP = .17, BOTTOM = -.06;
+// Seven main-route stones and five on the branch to the rock island.
+const STONE_COUNT = 12;
 const VERTICES_PER_STONE = 240;
 
 function shippedLikeGarden() {
@@ -62,13 +64,13 @@ test('replacement keeps the mesh object, name and material, and resets the node 
   assert.ok(mesh.matrix.equals(new THREE.Matrix4()));
 });
 
-test('the new geometry is 17 icosphere stones of 80 faces in world coordinates, inside their footprints', () => {
+test('the new geometry is 12 icosphere stones of 80 faces in world coordinates, inside their footprints', () => {
   assert.ok(!loaded.loadError, 'journey-route.mjs must exist');
   const {journeyStones} = loaded;
   const {mesh} = replaced();
   const position = mesh.geometry.getAttribute('position');
-  assert.equal(triangles(mesh.geometry), 17 * 80);
-  assert.equal(position.count, 17 * VERTICES_PER_STONE);
+  assert.equal(triangles(mesh.geometry), STONE_COUNT * 80);
+  assert.equal(position.count, STONE_COUNT * VERTICES_PER_STONE);
   // Vertices are laid out stone by stone, in route order.
   for (let i = 0; i < position.count; i++) {
     const k = Math.floor(i / VERTICES_PER_STONE);
@@ -125,12 +127,12 @@ test('other meshes are untouched', () => {
   assert.equal(triangles(other.geometry), 12);
 });
 
-test('weathering the replacement gives 21,760 watertight triangles that stay within the relief bound', () => {
+test('weathering the replacement gives 15,360 watertight triangles that stay within the relief bound', () => {
   const {group, mesh} = replaced();
   const sourceBox = new THREE.Box3().setFromBufferAttribute(mesh.geometry.getAttribute('position'));
   detailed(group);
-  assert.equal(triangles(mesh.geometry), 17 * 80 * 16);
-  assert.equal(triangles(mesh.geometry), 21760);
+  assert.equal(triangles(mesh.geometry), STONE_COUNT * 80 * 16);
+  assert.equal(triangles(mesh.geometry), 15360);
   const index = mesh.geometry.index.array;
   const edges = new Map();
   for (let i = 0; i < index.length; i += 3) {
@@ -155,7 +157,7 @@ test('weathering the replacement is deterministic and actually moves the surface
   for (let i = 0; i < plain.length; i += 3) originals.add(key(plain, i));
   let unmoved = 0;
   for (let i = 0; i < first.length; i += 3) if (originals.has(key(first, i))) unmoved++;
-  assert.equal(originals.size, 17 * 42);
+  assert.equal(originals.size, STONE_COUNT * 42);
   assert.ok(unmoved < originals.size / 10, `${unmoved} of ${originals.size} corner points did not move`);
 });
 
@@ -175,5 +177,5 @@ test('replaying the replacement after detailing leaves the weathered mesh alone'
   const geometry = mesh.geometry;
   details.replaceJourneyStones(group);
   assert.equal(mesh.geometry, geometry);
-  assert.equal(triangles(geometry), 21760);
+  assert.equal(triangles(geometry), 15360);
 });

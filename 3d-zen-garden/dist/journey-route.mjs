@@ -7,22 +7,20 @@
 export const JOURNEY_STONE_CENTER_Y = .055;
 export const JOURNEY_STONE_HALF_HEIGHT = .115;
 
-// The main route runs from the pavilion step to the west end of the bridge.
+// The main route leaves the pavilion step and winds down the middle of the garden,
+// between the moss lawn and the pond, toward the front edge.
 const main = [
-  [-3.6, .55, .38, .30], [-2.75, .85, .38, .30], [-1.9, 1.15, .38, .30],
-  [-1.05, 1.45, .38, .30], [-.2, 1.75, .38, .30], [.65, 2.05, .38, .30],
-  [1.5, 2.4, .34, .28], [2.14, 2.74, .30, .25],
-  // The landing stone and the first east stone are trimmed by 6% so their rotated
-  // rims stay off the first and last bridge plank.
-  [2.68, 3.0, .24, .19, .94],
+  [-3.6, .55, .38, .30], [-2.75, .72, .38, .30], [-1.92, .98, .38, .30],
+  [-1.17, 1.38, .38, .30], [-.62, 2.05, .38, .30], [-.38, 2.88, .38, .30],
+  [-.42, 3.74, .38, .30],
 ];
-// A branch leaves the third main stone for the stone stack's moss island.
-const branch = [[-2.2, 2.0, .38, .30], [-2.45, 2.85, .38, .30]];
-// Beyond the bridge, the route turns south along the bank toward the bamboo.
-const east = [
-  [5.03, 3.03, .36, .30, .94], [5.3, 2.25, .38, .30], [5.2, 1.4, .38, .30],
-  [5.0, .55, .38, .30], [4.7, -.3, .38, .30], [4.4, -1.1, .38, .30],
+// A branch leaves the third main stone and climbs to the stone stack's rock island.
+const branch = [
+  [-1.18, .56, .38, .30], [-.44, .14, .38, .30], [.3, -.28, .38, .30],
+  [1.04, -.7, .38, .30], [1.78, -1.12, .38, .30],
 ];
+// The pond needs no crossing now, so there is no east leg.
+const east = [];
 
 // A stone faces the next stone on its chain; the last stone faces away from the previous one.
 function chainHeadings(chain) {

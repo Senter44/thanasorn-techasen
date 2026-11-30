@@ -49,7 +49,10 @@ test('reapplying orientation does not accumulate rotation or move the stationary
 
 test('orientation is wired after placement and pour drift follows the turned rig', () => {
   const source = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
-  assert.match(source, /bamboo-orientation\.mjs\?v=3/);
-  assert.ok(source.indexOf('faceBambooTowardCamera(bambooRoot,basin)') > source.indexOf('swapGardenStations(scene)'));
+  assert.match(source, /bamboo-orientation\.mjs\?v=4/);
+  const facing = source.indexOf('faceBambooTowardCamera(bambooRoot,basin)');
+  assert.ok(facing > source.indexOf('bambooRoot.position.set(-4-42*FOUNTAIN_SCALE'), 'the rig is placed before it is turned');
+  assert.ok(facing > source.indexOf('fountain.add(basin)'), 'the basin it turns around exists first');
+  assert.ok(source.indexOf('fountain.add(basin)') > 0);
   assert.match(source, /mouth\.x\+pourOffset\.x,waterwayHeight\(mouth\.z\+pourOffset\.z\),mouth\.z\+pourOffset\.z/);
 });

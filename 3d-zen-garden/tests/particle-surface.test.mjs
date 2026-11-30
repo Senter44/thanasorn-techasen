@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.js';
 import {createParticleWater} from '../dist/particle-water.mjs';
+import {FOUNTAIN_SCALE, FOUNTAIN_LIFT} from '../dist/bamboo-orientation.mjs';
 import {createInitialParticles, inspectParticleLoad, fluidPointToModel} from '../dist/fluid/solver.mjs';
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 function fixture() {
   const scene = new THREE.Scene(), bambooRoot = new THREE.Group();
-  bambooRoot.rotation.set(Math.PI/2,0,0); bambooRoot.scale.setScalar(.07);
-  bambooRoot.position.set(.06,.13,-3.26); scene.add(bambooRoot);
+  bambooRoot.rotation.set(Math.PI/2,0,0); bambooRoot.scale.setScalar(FOUNTAIN_SCALE);
+  bambooRoot.position.set(-4-42*FOUNTAIN_SCALE,FOUNTAIN_LIFT,2.7-18*FOUNTAIN_SCALE); scene.add(bambooRoot);
   const initial = createInitialParticles();
   let complete, advances=0, disposed=0, onLost;
   const deltas=[];
@@ -99,7 +100,7 @@ test('rejected readback reports the failure and removes its surface', async () =
 
 test('falling water drives the drawn wave field near the bamboo, never the mesh, then settles without timer-driven rings', async () => {
   const f=fixture();
-  const geometry=new THREE.PlaneGeometry(3,7,60,140);geometry.rotateX(-Math.PI/2);geometry.translate(3.03,.14,.35);
+  const geometry=new THREE.PlaneGeometry(2.2,2.2,44,44);geometry.rotateX(-Math.PI/2);geometry.translate(-4.95,.14,2.7);
   const pondWater=new THREE.Mesh(geometry,new THREE.MeshPhysicalMaterial());f.scene.add(pondWater);
   const before=geometry.attributes.position.array.slice(),normals=geometry.attributes.normal.array.slice();
   f.solver.initial.set([28.43,12,18]);

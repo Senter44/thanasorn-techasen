@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from '../dist/vendor/three.module.js';
 import * as orientation from '../dist/bamboo-orientation.mjs';
-import {scaleBambooAboutAxle} from '../dist/bamboo-orientation.mjs';
+import {scaleBambooAboutAxle, FOUNTAIN_SCALE, FOUNTAIN_LIFT} from '../dist/bamboo-orientation.mjs';
 import {isInWaterway} from '../dist/connected-waterway.mjs';
 import {fountainCycle} from '../dist/garden-math.mjs';
 
@@ -11,6 +11,8 @@ const glb = readFileSync(new URL('../dist/bamboo-3d/bamboo.glb', import.meta.url
 const gltf = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
 const sceneSource = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
 const POSTS = ['Upright_bamboo_support', 'Upright_bamboo_support001', 'Feeder_support'];
+// World sizes were first measured at the original .07 rig scale; they shrink with the rig.
+const SIZE = FOUNTAIN_SCALE / .07;
 
 // Rebuild the loaded GLB (real node transforms and real accessor extents) and
 // then repeat the scene.js setup step by step.
@@ -35,14 +37,14 @@ function loadedBambooScene() {
 function rig({settle = true} = {}) {
   const bambooRoot = loadedBambooScene();
   const scene = new THREE.Scene();
-  // swapGardenStations moves the whole About fountain group by (7, -4.7) at runtime.
-  const fountain = new THREE.Group(); fountain.position.set(7, 0, -4.7); scene.add(fountain);
+  // The About fountain stays at its authored spot on the moss lawn (station 03).
+  const fountain = new THREE.Group(); scene.add(fountain);
   const bamboo = bambooRoot.getObjectByName('Bamboo');
   const pivot = new THREE.Group(); pivot.position.set(42, 18, -28); bambooRoot.add(pivot);
   pivot.add(bamboo); scaleBambooAboutAxle(bamboo); bamboo.quaternion.identity();
   bambooRoot.rotation.x = Math.PI / 2;
-  bambooRoot.scale.setScalar(.07);
-  bambooRoot.position.set(-4 - 42 * .07, .13, 2.7 - 18 * .07);
+  bambooRoot.scale.setScalar(FOUNTAIN_SCALE);
+  bambooRoot.position.set(-4 - 42 * FOUNTAIN_SCALE, FOUNTAIN_LIFT, 2.7 - 18 * FOUNTAIN_SCALE);
   fountain.add(bambooRoot);
   const outlet = new THREE.Object3D(); outlet.position.set(-3.4425, 0, 4.05); bamboo.add(outlet);
   const stoneMaterial = new THREE.MeshStandardMaterial({color: 0x68796a, roughness: .95});
@@ -80,7 +82,7 @@ test('every post reaches the ground and keeps its top', () => {
   for (const name of POSTS) {
     const old = worldBox(before.bambooRoot.getObjectByName(name));
     const now = worldBox(after.bambooRoot.getObjectByName(name));
-    assert.ok(old.min.y > .2, `${name} floats today (${old.min.y.toFixed(3)})`);
+    assert.ok(old.min.y > .2 * SIZE, `${name} floats before settling (${old.min.y.toFixed(3)})`);
     assert.ok(now.min.y <= .005 && now.min.y >= -.05, `${name} bottom ${now.min.y.toFixed(4)} should be at the ground`);
     assert.ok(Math.abs(now.max.y - old.max.y) < 1e-3, `${name} top is unchanged (planner values are rounded)`);
   }
@@ -119,7 +121,7 @@ test('the stop stone is matte, sits on the ground, and stands on dry sand', () =
   assert.equal(stone.scale.z, 5);
   const box = worldBox(stone);
   assert.ok(Math.abs(box.min.y) < .02, `bottom ${box.min.y}`);
-  assert.ok(Math.abs(box.getSize(new THREE.Vector3()).y - .7) < .02, 'about .70 tall');
+  assert.ok(Math.abs(box.getSize(new THREE.Vector3()).y - .7 * SIZE) < .02, `about ${(.7 * SIZE).toFixed(2)} tall`);
   const centre = box.getCenter(new THREE.Vector3());
   for (const [x, z] of [[box.min.x, box.min.z], [box.max.x, box.min.z], [box.min.x, box.max.z], [box.max.x, box.max.z], [centre.x, centre.z]]) {
     assert.equal(isInWaterway(x, z), false, `stone footprint at ${x.toFixed(2)},${z.toFixed(2)}`);
@@ -147,7 +149,7 @@ test('settling is tolerant of a rig that lacks the optional nodes', () => {
 });
 
 test('scene.js settles the rig after facing the camera and before the particle water', () => {
-  assert.match(sceneSource, /bamboo-orientation\.mjs\?v=3/);
+  assert.match(sceneSource, /bamboo-orientation\.mjs\?v=4/);
   assert.match(sceneSource, /settleBambooRig\(bambooRoot,stoneMaterial\)/);
   const face = sceneSource.indexOf('faceBambooTowardCamera(bambooRoot,basin)');
   const settle = sceneSource.indexOf('settleBambooRig(bambooRoot,stoneMaterial)');

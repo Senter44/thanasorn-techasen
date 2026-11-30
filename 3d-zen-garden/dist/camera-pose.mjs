@@ -1,7 +1,10 @@
-// Default orbit framing. Desktop frames the whole rounded platform for aspects 1.51-2.02;
-// the narrow pose is the original portrait framing.
+// Default orbit framing: a front view tilted about 55 degrees, like the illustrated
+// garden. Desktop shows the whole garden (every marker, the shishi-odoshi pool and
+// the pond) and fills frames up to about 1.7:1; on wider screens a strip of the table
+// sides shows, which the edge planting covers. The narrow pose keeps the whole garden
+// visible on portrait screens.
 export function defaultCameraPose(narrow) {
   return narrow
-    ? {position: [13, 18, 22.5], target: [0, -.3, 0], minDistance: 23, maxDistance: 45}
-    : {position: [8.9, 10.05, 13.9], target: [.12, -.65, .2], minDistance: 14, maxDistance: 36};
+    ? {position: [0, 17.5, 12.5], target: [0, -.3, .3], minDistance: 12, maxDistance: 40}
+    : {position: [0, 10, 6.4], target: [0, -.2, .3], minDistance: 7, maxDistance: 32};
 }

@@ -98,8 +98,10 @@ test('rake lines use the real pond ellipse and the ring centres', () => {
   assert.ok(ellipse, 'connected-waterway exports its ellipse');
   for (const value of [ellipse.center.x, ellipse.center.z, ellipse.radiusX, ellipse.radiusZ]) assert.ok(text.includes(String(value)), `pond constant ${value}`);
   assert.ok(text.includes(String(Math.cos(ellipse.rotation))) && text.includes(String(Math.sin(ellipse.rotation))));
-  assert.ok(text.includes('vec2(3.0,-2.0)'), 'bamboo clearing centre');
-  assert.ok(text.includes(`vec2(${stationAnchors.projects[0]}.0,${stationAnchors.projects[2]})`), 'stone stack centre');
+  const glslNumber = n => (Number.isInteger(n) ? `${n}.0` : String(n));
+  const centre = ([x, , z]) => `vec2(${glslNumber(x)},${glslNumber(z)})`;
+  assert.ok(text.includes(centre(stationAnchors.about)), 'bamboo clearing centre');
+  assert.ok(text.includes(centre(stationAnchors.projects)), 'stone stack centre');
   assert.ok(text.includes('1.75'), 'ring radius');
   assert.ok(Math.abs(raked.RAKE_RING_WIDTH - 4 * raked.RAKE_PERIOD) < 1e-9, 'four rings');
   assert.equal(raked.RAKE_PERIOD, .34);
@@ -131,6 +133,6 @@ test('scene wires the rake changes in the planned order', () => {
   assert.ok(remove < detail && remove < traverse, 'rake meshes are removed before they can be picked');
   assert.ok(detail < apply, 'the sand clone exists before the shader is attached');
   assert.ok(apply < add && apply < lighting);
-  assert.match(scene, /raked-sand\.mjs\?v=1/);
+  assert.match(scene, /raked-sand\.mjs\?v=2/);
   assert.match(scene, /replaceProjectStones\(garden\.scene\)/);
 });

@@ -8,10 +8,10 @@ const SIZE=67,MID=33*SIZE+33,HEIGHT_LIMIT=.05,VELOCITY_LIMIT=1.2,SLICE=20;
 
 function fixture() {
   const scene=new THREE.Scene();
-  const geometry=new THREE.PlaneGeometry(2.3,2.3,48,48);geometry.rotateX(-Math.PI/2);geometry.translate(2.05,.14,-2);
+  const geometry=new THREE.PlaneGeometry(2.3,2.3,48,48);geometry.rotateX(-Math.PI/2);geometry.translate(-4.95,.14,2.7);
   const water=new THREE.Mesh(geometry,new THREE.MeshPhysicalMaterial());scene.add(water);
   const hidden=new THREE.Group();scene.add(hidden);
-  return {scene,water,center:new THREE.Vector3(2.05,.14,-2),hidden:[hidden]};
+  return {scene,water,center:new THREE.Vector3(-4.95,.14,2.7),hidden:[hidden]};
 }
 function fakeRenderer(shouldThrow=false) {
   const original={name:'original'},frames=[];
@@ -26,7 +26,7 @@ const source=name=>readFileSync(new URL(`../dist/${name}`,import.meta.url),'utf8
 const heights=pool=>Array.from(pool.waves.texture.image.data,THREE.DataUtils.fromHalfFloat);
 const peak=values=>values.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
 // Two observations, one above and one below the surface, make one landing particle.
-function land(pool,time,x=2.05,z=-2) {
+function land(pool,time,x=-4.95,z=2.7) {
   const particles=new Float32Array(SLICE),matrix=new THREE.Matrix4();
   particles.set([x,.3,z]);pool.observe(particles,matrix,time);
   particles[1]=.05;pool.observe(particles,matrix,time+.05);
@@ -38,7 +38,7 @@ function compile(material) {
 
 test('the local pool is still without impacts and ignores recycled or out-of-pond particles',()=>{
   const f=fixture(),pool=createPondResponse(f);
-  const particles=new Float32Array(60);particles.set([2.05,.05,-2]);particles.set([20,2,-2],20);particles.set([2.05,2,2],40);
+  const particles=new Float32Array(60);particles.set([-4.95,.05,2.7]);particles.set([20,2,-2],20);particles.set([-4.95,2,-2],40);
   pool.observe(particles,new THREE.Matrix4(),0);
   particles[1]=2;particles[21]=-.1;particles[41]=-.1;
   pool.observe(particles,new THREE.Matrix4(),.05);
@@ -76,7 +76,7 @@ test('a steady pour keeps moving instead of settling into a static dent, and rel
   let previous=heights(pool),changing=0,dent=0;
   for(let i=0;i<360;i++) {
     // The pour wanders a few cells around the landing spot, as the real stream does.
-    land(pool,i/60,2.05+((i*7)%11-5)*.03,-2+((i*5)%9-4)*.03);pool.step(1/60);
+    land(pool,i/60,-4.95+((i*7)%11-5)*.03,2.7+((i*5)%9-4)*.03);pool.step(1/60);
     const h=heights(pool);
     if(i>=330){
       changing+=h.some((v,c)=>v!==previous[c])?1:0;
@@ -98,7 +98,7 @@ test('heights and velocities stay finite and inside their limits during a long h
   const f=fixture(),pool=createPondResponse(f);
   let previous=heights(pool),worstRate=0;
   for(let i=0;i<600;i++) {
-    for(let k=0;k<4;k++)land(pool,i/60+k*1e-3,2.05+(k-1.5)*.04,-2+(i%7-3)*.03);
+    for(let k=0;k<4;k++)land(pool,i/60+k*1e-3,-4.95+(k-1.5)*.04,2.7+(i%7-3)*.03);
     pool.step(1/60);
     const h=heights(pool);
     assert.ok(h.every(Number.isFinite),'every height is finite');
@@ -165,7 +165,7 @@ test('water shader lights the simulated heights per pixel without replacing dist
   const shader=compile(f.water.material);
   assert.equal(shader.uniforms.pondReflection.value,reflection.texture);
   assert.equal(shader.uniforms.pondWaves.value,pool.waves.texture);
-  assert.deepEqual(shader.uniforms.pondCenter.value.toArray(),[2.05,-2]);
+  assert.deepEqual(shader.uniforms.pondCenter.value.toArray(),[-4.95,2.7]);
   assert.doesNotMatch(shader.fragmentShader,/diffuseColor.rgb=mix\(diffuseColor.rgb,vec3/,'no independent tint for the bamboo pool');
   assert.match(shader.fragmentShader,/pondReflected=.*pondTint/,'reflections retain the same water hue');
   assert.match(shader.fragmentShader,/mix\(normal,nonPerturbedNormal,pondInfluence/);
@@ -191,7 +191,7 @@ test('particle-water hands the simulated waves to the reflection shader',()=>{
   assert.ok(code.includes('pool=createPondResponse({water:pondWater,center});'));
   assert.ok(code.includes('reflection=createPondReflection({scene,water:pondWater,center,waves:pool.waves,hidden:[group]});'));
   assert.ok(code.includes('surface.update();current=frame;'));
-  assert.ok(code.includes('./pond-response.mjs?v=5'));
+  assert.ok(code.includes('./pond-response.mjs?v=6'));
 });
 
 test('reflection captures only on initialization and day/night change, restoring scene and renderer state',()=>{

@@ -2,19 +2,19 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './garden-math.mjs?v=2';
-import {detailGardenSurfaces,detailPondWater,addGroundDetails,replaceJourneyStones} from './scene-details.js?v=8';
-import {addFocusDetails} from './focus-details.js?v=6';
-import {addDetailedDiorama} from './detail-diorama.js?v=5';
+import {detailGardenSurfaces,detailPondWater,addGroundDetails,replaceJourneyStones} from './scene-details.js?v=9';
+import {addFocusDetails} from './focus-details.js?v=7';
+import {addDetailedDiorama} from './detail-diorama.js?v=6';
 import {replaceProjectStones} from './project-stones.mjs?v=3';
 import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
 import {addCornerLanterns} from './corner-lanterns.mjs?v=3';
-import {defaultCameraPose} from './camera-pose.mjs?v=1';
-import {stationAnchors,swapGardenStations} from './station-layout.mjs?v=3';
-import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=8';
-import {faceBambooTowardCamera,settleBambooRig,scaleBambooAboutAxle} from './bamboo-orientation.mjs?v=3';
-import {createParticleWater} from './particle-water.mjs?v=8';
-import {removeGlbRakeLines,applyRakedSand} from './raked-sand.mjs?v=1';
+import {defaultCameraPose} from './camera-pose.mjs?v=2';
+import {stationAnchors} from './station-layout.mjs?v=4';
+import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=9';
+import {faceBambooTowardCamera,settleBambooRig,scaleBambooAboutAxle,FOUNTAIN_SCALE,FOUNTAIN_LIFT} from './bamboo-orientation.mjs?v=4';
+import {createParticleWater} from './particle-water.mjs?v=9';
+import {removeGlbRakeLines,applyRakedSand} from './raked-sand.mjs?v=2';
 
 const anchors = Object.fromEntries(Object.entries(stationAnchors).map(([place, point]) => [place, new THREE.Vector3(...point)]));
 
@@ -100,8 +100,8 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   const pivot=new THREE.Group();pivot.position.set(42,18,-28);bambooRoot.add(pivot);
   if(bamboo){pivot.add(bamboo);scaleBambooAboutAxle(bamboo);bamboo.quaternion.identity();}
   bambooRoot.rotation.x=Math.PI/2;
-  bambooRoot.scale.setScalar(.07);
-  bambooRoot.position.set(-4-42*.07,.13,2.7-18*.07);
+  bambooRoot.scale.setScalar(FOUNTAIN_SCALE);
+  bambooRoot.position.set(-4-42*FOUNTAIN_SCALE,FOUNTAIN_LIFT,2.7-18*FOUNTAIN_SCALE);
   bambooRoot.traverse(object=>{
     if(!object.isMesh)return;
     object.castShadow=true;object.receiveShadow=true;
@@ -130,7 +130,6 @@ export async function createGarden({canvas,container,onSelect,onError}) {
     const mesh=new THREE.Mesh(new THREE.RingGeometry(.14,.158,48),new THREE.MeshBasicMaterial({color:0xd6e9d6,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false}));
     mesh.rotation.x=-Math.PI/2;mesh.position.set(-4.95,waterwayHeight(2.7)+.012+i*.001,2.7);fountain.add(mesh);rings.push(mesh);
   }
-  swapGardenStations(scene);
   const pourOffset=faceBambooTowardCamera(bambooRoot,basin);
   settleBambooRig(bambooRoot,stoneMaterial);
   const waterway=addConnectedWaterway({scene,pond,basin,basinWater,selectable,ripples:rings});

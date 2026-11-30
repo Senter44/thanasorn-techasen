@@ -1,5 +1,5 @@
-import {stationAnchors} from './station-layout.mjs?v=3';
-import {waterwayEllipse} from './connected-waterway.mjs?v=8';
+import {stationAnchors} from './station-layout.mjs?v=4';
+import {waterwayEllipse} from './connected-waterway.mjs?v=9';
 
 // Tuned visually: change these, not the shader text.
 export const RAKE_PERIOD = .34;

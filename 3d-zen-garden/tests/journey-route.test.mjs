@@ -16,17 +16,12 @@ const route = () => {
 const dist = new URL('../dist/', import.meta.url);
 const source = name => readFileSync(new URL(name, dist), 'utf8');
 
-const MAIN = [[-3.6, .55], [-2.75, .85], [-1.9, 1.15], [-1.05, 1.45], [-.2, 1.75], [.65, 2.05], [1.5, 2.4], [2.14, 2.74], [2.68, 3.0]];
-const BRANCH = [[-2.2, 2.0], [-2.45, 2.85]];
-const EAST = [[5.03, 3.03], [5.3, 2.25], [5.2, 1.4], [5.0, .55], [4.7, -.3], [4.4, -1.1]];
-// World footprint of the bridge deck (the bridge is scaled and moved by the waterway) and of the pavilion entry step.
-const BRIDGE = {minX: 2.91, maxX: 4.73, minZ: 3.03 - .295, maxZ: 3.03 + .295};
+const MAIN = [[-3.6, .55], [-2.75, .72], [-1.92, .98], [-1.17, 1.38], [-.62, 2.05], [-.38, 2.88], [-.42, 3.74]];
+const BRANCH = [[-1.18, .56], [-.44, .14], [.3, -.28], [1.04, -.7], [1.78, -1.12]];
+// The pavilion entry step, and the bridge, which now crosses the pond's right lobe away from the route.
 const STEP = {minX: -4 - 2.15 / 2, maxX: -4 + 2.15 / 2, minZ: -.22 - .55 / 2, maxZ: -.22 + .55 / 2};
-const NOMINAL = [
-  ...[0, 1, 2, 3, 4, 5].map(() => [.38, .30]), [.34, .28], [.30, .25], [.24, .19],
-  ...BRANCH.map(() => [.38, .30]),
-  [.36, .30], ...EAST.slice(1).map(() => [.38, .30]),
-];
+const BRIDGE_ENDS = [{x: 3.02, z: 3.03}, {x: 4.98, z: 3.03}].map(layout.placeBridgePoint);
+const NOMINAL = [...MAIN, ...BRANCH].map(() => [.38, .30]);
 
 const inside = (stone, x, z, margin = 0) => {
   const dx = x - stone.x, dz = z - stone.z;
@@ -43,19 +38,19 @@ const inRect = (rect, [x, z]) => x > rect.minX && x < rect.maxX && z > rect.minZ
 const rectGap = (rect, points) => Math.min(...points.map(([x, z]) => Math.hypot(Math.max(rect.minX - x, 0, x - rect.maxX), Math.max(rect.minZ - z, 0, z - rect.maxZ))));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-test('one shared list holds exactly the 17 stones, in order, with the specified centres and shrink-only sizes', () => {
+test('one shared list holds exactly the 12 stones, in order, with the specified centres and shrink-only sizes', () => {
   const {journeyStones, journeyMainStones, journeyBranchStones, journeyEastStones} = route();
-  assert.equal(journeyStones.length, 17);
-  assert.deepEqual(journeyStones.map(s => [s.x, s.z]), [...MAIN, ...BRANCH, ...EAST]);
+  assert.equal(journeyStones.length, 12);
+  assert.deepEqual(journeyStones.map(s => [s.x, s.z]), [...MAIN, ...BRANCH]);
   journeyStones.forEach((stone, i) => {
     const [along, across] = NOMINAL[i];
     assert.ok(stone.along <= along && stone.along >= along * .9, `stone ${i} along ${stone.along}`);
     assert.ok(stone.across <= across && stone.across >= across * .9, `stone ${i} across ${stone.across}`);
     assert.ok(Number.isFinite(stone.heading));
   });
-  assert.equal(journeyMainStones.length, 9);
-  assert.equal(journeyBranchStones.length, 2);
-  assert.equal(journeyEastStones.length, 6);
+  assert.equal(journeyMainStones.length, 7);
+  assert.equal(journeyBranchStones.length, 5);
+  assert.equal(journeyEastStones.length, 0, 'no east leg: the route no longer crosses the pond');
 });
 
 test('no two stone footprints overlap', () => {
@@ -70,33 +65,31 @@ test('no two stone footprints overlap', () => {
   }
 });
 
-test('every stone rim is on dry ground, clear of the bridge planks and the pavilion step', () => {
+test('every stone rim is on dry ground, clear of the bridge and the pavilion step', () => {
   const {journeyStones} = route();
   journeyStones.forEach((stone, i) => {
     for (const point of rim(stone)) {
-      assert.equal(isInWaterway(...point), false, `stone ${i} rim ${point} is in the pond`);
-      assert.ok(!inRect(BRIDGE, point), `stone ${i} rim ${point} is on the bridge`);
+      assert.equal(isInWaterway(...point), false, `stone ${i} rim ${point} is in the water`);
+      for (const end of BRIDGE_ENDS) assert.ok(Math.hypot(point[0] - end.x, point[1] - end.z) > 1.5, `stone ${i} rim ${point} is near the bridge`);
       assert.ok(!inRect(STEP, point), `stone ${i} rim ${point} is on the pavilion step`);
     }
     assert.equal(isInWaterway(stone.x, stone.z), false);
   });
 });
 
-test('the route connects the pavilion, the branch, and both ends of the bridge', () => {
-  const {journeyMainStones, journeyEastStones, journeyBranchStones, journeyStones} = route();
+test('the route winds from the pavilion down the middle, with a branch up to the rock island', () => {
+  const {journeyMainStones, journeyBranchStones, journeyStones} = route();
   for (let i = 1; i < journeyMainStones.length; i++) {
     assert.ok(gap(journeyMainStones[i - 1], journeyMainStones[i]) <= 1.0, `main step ${i}`);
+    assert.ok(journeyMainStones[i].z > journeyMainStones[i - 1].z, `main step ${i} heads toward the front`);
   }
   assert.ok(rectGap(STEP, rim(journeyMainStones[0])) < .5, 'first stone sits beside the pavilion step');
-  assert.ok(rectGap(BRIDGE, rim(journeyMainStones.at(-1))) < .3, 'last main stone ends beside the west end of the bridge');
-  assert.ok(rectGap(BRIDGE, rim(journeyEastStones[0])) < .3, 'first east stone begins beside the east end');
-  for (let i = 1; i < journeyEastStones.length; i++) {
-    assert.ok(gap(journeyEastStones[i - 1], journeyEastStones[i]) <= 1.0, `east step ${i}`);
-  }
+  assert.ok(journeyMainStones.at(-1).z > 3.5, 'the route reaches the front of the garden');
+  assert.ok(journeyMainStones.slice(3).every(s => Math.abs(s.x) < 1.3), 'its lower half runs down the middle');
   // The branch leaves the third main stone and its steps stay within a stride.
   const chain = [journeyMainStones[2], ...journeyBranchStones];
   for (let i = 1; i < chain.length; i++) assert.ok(gap(chain[i - 1], chain[i]) <= 1.0, `branch step ${i}`);
-  assert.equal(journeyStones.indexOf(journeyBranchStones[0]), 9);
+  assert.equal(journeyStones.indexOf(journeyBranchStones[0]), journeyMainStones.length);
 });
 
 test('the branch reaches the moss island of station 01', () => {
@@ -114,8 +107,8 @@ test('the branch reaches the moss island of station 01', () => {
   const island = [];
   for (let i = 0; i < accessor.count; i++) {
     const p = new THREE.Vector3(floats[i * 3], floats[i * 3 + 1], floats[i * 3 + 2]).applyMatrix4(matrix);
-    // Station 01 is relocated by (-7, +4.7); only the ground-level moss remains.
-    if (p.y < .2) island.push([p.x - 7, p.z + 4.7]);
+    // Station 01 stays at its authored spot; only the ground-level moss counts.
+    if (p.y < .2) island.push([p.x, p.z]);
   }
   assert.ok(island.length > 100);
   const last = journeyBranchStones.at(-1);
@@ -126,13 +119,13 @@ test('the branch reaches the moss island of station 01', () => {
 test('station 02 anchor derives from the fifth main stone', () => {
   const {journeyMainStones} = route();
   assert.deepEqual([...stationAnchors.experience], [journeyMainStones[4].x, .25, journeyMainStones[4].z]);
-  assert.match(source('station-layout.mjs'), /from '\.\/journey-route\.mjs\?v=1'/);
+  assert.match(source('station-layout.mjs'), /from '\.\/journey-route\.mjs\?v=2'/);
 });
 
 test('gravel derives from the route and keeps off the stones and the water', () => {
   const {journeyStones} = route();
   const gravel = layout.journeyGravelPlan();
-  assert.ok(gravel.length > 80, `${gravel.length} gravel points`);
+  assert.ok(gravel.length > 60, `${gravel.length} gravel points`);
   for (const point of gravel) {
     assert.ok(journeyStones.some(s => ((point.x - s.x) / .73) ** 2 + ((point.z - s.z) / .52) ** 2 <= 1), 'near a route stone');
     assert.ok(journeyStones.every(s => !inside(s, point.x, point.z)), 'not under a stone');
@@ -163,10 +156,10 @@ test('no tuft in any landmark ring or meadow sits inside a stone footprint', () 
   }
 });
 
-test('journey plants sit beside the route, off the stones, out of the water, and away from the pond on the east leg', () => {
+test('journey plants sit beside the route, off the stones and out of the water', () => {
   const {journeyStones} = route();
   const plants = layout.journeyPlantPlan();
-  assert.ok(plants.length >= 8 && plants.length <= 14, `${plants.length} plants`);
+  assert.ok(plants.length >= 5 && plants.length <= 10, `${plants.length} plants`);
   for (const plant of plants) {
     const nearest = journeyStones.reduce((best, s) => gap(plant, s) < gap(plant, best) ? s : best);
     assert.ok(gap(plant, nearest) < 1.0, 'derived from a stone');
@@ -177,9 +170,8 @@ test('journey plants sit beside the route, off the stones, out of the water, and
     }
     assert.equal(isInWaterway(plant.x, plant.z), false);
     assert.ok(Number.isInteger(plant.seed));
-    if (journeyStones.indexOf(nearest) >= 11) assert.ok(plant.x > nearest.x, 'east-leg plants stand on the side away from the pond');
   }
-  assert.ok(plants.some(p => p.x > 4.5), 'the east leg is planted');
+  assert.ok(plants.some(p => p.z < .2), 'the branch to the rock island is planted');
   assert.deepEqual(plants, layout.journeyPlantPlan(), 'deterministic');
 });
 
@@ -204,7 +196,7 @@ test('scene.js replaces the stones before the surfaces are detailed, and detailG
   const replace = scene.indexOf('replaceJourneyStones(garden.scene)');
   assert.ok(replace > 0, 'scene.js calls replaceJourneyStones');
   assert.ok(replace < scene.indexOf('detailGardenSurfaces(garden.scene)'));
-  assert.match(scene, /import \{[^}]*replaceJourneyStones[^}]*\} from '\.\/scene-details\.js\?v=8'/);
+  assert.match(scene, /import \{[^}]*replaceJourneyStones[^}]*\} from '\.\/scene-details\.js\?v=9'/);
   const body = source('scene-details.js').match(/export function detailGardenSurfaces[\s\S]*?\n}\n/);
   assert.ok(body, 'detailGardenSurfaces is still exported');
   assert.doesNotMatch(body[0], /replaceJourneyStones/);
@@ -229,18 +221,19 @@ test('cache-busting: no module loads under two URLs and the changed modules carr
   const doubled = [...urls].filter(([, versions]) => versions.size > 1).map(([path, versions]) => `${path}: ${[...versions]}`);
   assert.deepEqual(doubled, []);
   const versionOf = name => [...(([...urls].find(([path]) => path.endsWith(`/${name}`)) ?? [])[1] ?? [])];
-  assert.deepEqual(versionOf('station-layout.mjs'), ['?v=3']);
-  assert.deepEqual(versionOf('journey-route.mjs'), ['?v=1']);
-  assert.deepEqual(versionOf('detail-layout.mjs'), ['?v=5']);
-  assert.deepEqual(versionOf('detail-diorama.js'), ['?v=5']);
-  assert.deepEqual(versionOf('focus-details.js'), ['?v=6']);
-  assert.deepEqual(versionOf('scene-details.js'), ['?v=8']);
-  assert.deepEqual(versionOf('scene.js'), ['?v=35']);
-  assert.deepEqual(versionOf('raked-sand.mjs'), ['?v=1']);
-  assert.deepEqual(versionOf('connected-waterway.mjs'), ['?v=8']);
-  assert.deepEqual(versionOf('pond-response.mjs'), ['?v=5']);
-  assert.deepEqual(versionOf('particle-water.mjs'), ['?v=8']);
-  assert.match(source('index.html'), /main\.js\?v=three-46/);
+  assert.deepEqual(versionOf('station-layout.mjs'), ['?v=4']);
+  assert.deepEqual(versionOf('journey-route.mjs'), ['?v=2']);
+  assert.deepEqual(versionOf('detail-layout.mjs'), ['?v=6']);
+  assert.deepEqual(versionOf('detail-diorama.js'), ['?v=6']);
+  assert.deepEqual(versionOf('focus-details.js'), ['?v=7']);
+  assert.deepEqual(versionOf('scene-details.js'), ['?v=9']);
+  assert.deepEqual(versionOf('scene.js'), ['?v=36']);
+  assert.deepEqual(versionOf('raked-sand.mjs'), ['?v=2']);
+  assert.deepEqual(versionOf('connected-waterway.mjs'), ['?v=9']);
+  assert.deepEqual(versionOf('pond-response.mjs'), ['?v=6']);
+  assert.deepEqual(versionOf('particle-water.mjs'), ['?v=9']);
+  assert.deepEqual(versionOf('camera-pose.mjs'), ['?v=2']);
+  assert.match(source('index.html'), /main\.js\?v=three-47/);
 });
 
 test('literal strings other tests and tooling search for are preserved', () => {

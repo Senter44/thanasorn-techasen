@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {MarchingCubes} from './vendor/addons/objects/MarchingCubes.js';
 import {createFluidSolver,fluidDrawPoint,inspectParticleLoad} from './fluid/solver.mjs?v=3';
-import {createPondResponse,createPondReflection} from './pond-response.mjs?v=5';
+import {createPondResponse,createPondReflection} from './pond-response.mjs?v=6';
 
 export async function createParticleWater({scene,bambooRoot,waterHeight,pondWater,onError=()=>{},onFrame=()=>{},createSolver=createFluidSolver}) {
   let disposed=false,busy=false,pending=null,accumulator=0;
