@@ -1,12 +1,12 @@
 const places = new Set(['projects', 'experience', 'about', 'toolkit', 'contact']);
 export function createState(reducedMotion = false) {
-  return {place:null, view:'picture', paused:reducedMotion};
+  return {place:null, view:'map', paused:reducedMotion};
 }
 export function navigate(state, place) {
   return place === null || places.has(place) ? {...state, place} : state;
 }
 export function setView(state, view) {
-  return view === 'picture' || view === 'map' || view === 'list' ? {...state, view} : state;
+  return view === 'map' || view === 'list' ? {...state, view} : state;
 }
 export function toggleMotion(state) {
   return {...state, paused:!state.paused};

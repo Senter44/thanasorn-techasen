@@ -156,16 +156,3 @@ test('high-detail preview keeps its photographic stone maps local and web-sized'
     assert.equal(bytes[1], 0xd8);
   }
 });
-test('illustrated garden is the default view and 3D loads only on request', () => {
-  assert.match(html, /<button id="picture-view" type="button" aria-pressed="true">Garden<\/button>/);
-  assert.match(html, /<button id="map-view" type="button" aria-pressed="false">3D garden<\/button>/);
-  assert.match(html, /id="garden-map" class="garden-map picture-mode"/);
-  const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
-  const loader = main.match(/function loadGarden\(\)\s*\{([\s\S]*?)\n\}/)?.[1];
-  assert.ok(loader, 'loadGarden() exists');
-  assert.match(loader, /import\('\.\/scene\.js/);
-  assert.equal(main.split("import('./scene.js").length - 1, 1, 'scene.js is imported only inside loadGarden');
-  const css = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
-  assert.match(css, /\.picture-mode \.map-art\s*\{[^}]*opacity:\s*1/);
-  assert.match(css, /\.picture-mode #garden-canvas\s*\{[^}]*display:\s*none/);
-});

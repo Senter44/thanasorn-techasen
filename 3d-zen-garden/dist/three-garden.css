@@ -44,19 +44,3 @@ html[lang='th'] .navigation-caption{font:500 11px/1.3 var(--sans);letter-spacing
 .garden-map[data-time-of-day='night'] .garden-time-control>button:focus-visible{outline-color:#e5eddf}
 .garden-time-control>button:disabled{opacity:.45;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){.yin-yang{transition:none}}
-
-/* Illustrated garden: the default view. The painted map is the garden; 3D loads only on request. */
-.picture-mode .map-art{opacity:1;pointer-events:none}
-.picture-mode #garden-canvas{display:none}
-.picture-mode #scene-status,.picture-mode .scene-controls{display:none}
-.picture-mode .place{visibility:visible!important}
-.picture-mode .map-pin{position:relative;background:#273d2ef0;box-shadow:0 0 0 4px #fff6,0 6px 16px #142b2366}
-.picture-mode .map-pin::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #fff6df;opacity:0;animation:spot-ripple 3.2s ease-out infinite}
-.picture-mode .place:nth-of-type(2) .map-pin::after{animation-delay:.6s}
-.picture-mode .place:nth-of-type(3) .map-pin::after{animation-delay:1.2s}
-.picture-mode .place:nth-of-type(4) .map-pin::after{animation-delay:1.8s}
-.picture-mode .place:nth-of-type(5) .map-pin::after{animation-delay:2.4s}
-@keyframes spot-ripple{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(2.1);opacity:0}}
-.picture-mode .place-label small{display:none}
-@media(max-width:800px){.garden-map.picture-mode{height:auto;aspect-ratio:3/2}}
-@media(prefers-reduced-motion:reduce){.picture-mode .map-pin::after{animation:none}}

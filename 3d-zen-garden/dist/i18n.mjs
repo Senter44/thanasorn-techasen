@@ -15,7 +15,6 @@ const thai = {
   'possibilities.': 'ความเป็นไปได้',
   'Language': 'ภาษา',
   'Portfolio view': 'รูปแบบการดูผลงาน',
-  'Garden': 'สวน',
   '3D garden': 'สวน 3 มิติ',
   'Quick view': 'ดูแบบย่อ',
   'Interactive portfolio garden': 'สวนแสดงผลงานแบบอินเทอร์แอ็กทีฟ',

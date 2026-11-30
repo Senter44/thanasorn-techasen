@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, navigate, setView, toggleMotion, shouldAnimate } from '../dist/garden-state.mjs';
 
-test('garden opens on the illustrated picture with no panel and respects reduced motion', () => {
-  assert.deepEqual(createState(false), {place:null, view:'picture', paused:false});
+test('garden opens with no panel and respects reduced motion', () => {
+  assert.deepEqual(createState(false), {place:null, view:'map', paused:false});
   assert.equal(createState(true).paused, true);
 });
 test('every destination opens and closes without losing view or motion', () => {
@@ -24,16 +24,14 @@ test('list view preserves destination and rejects unknown modes', () => {
   assert.deepEqual(setView(state, 'list'), {...state, view:'list'});
   assert.equal(setView(state, 'invalid'), state);
   assert.equal(setView(setView(state, 'list'), 'map').view, 'map');
-  assert.equal(setView(setView(state, 'map'), 'picture').view, 'picture');
 });
 test('manual motion toggle is reversible', () => {
   const state = createState(false);
   assert.equal(toggleMotion(state).paused, true);
   assert.deepEqual(toggleMotion(toggleMotion(state)), state);
 });
-test('fountain runs only on the visible, unobstructed 3D map', () => {
-  assert.equal(shouldAnimate(createState(false), true), false);
-  const state = setView(createState(false), 'map');
+test('fountain runs only on the visible, unobstructed map', () => {
+  const state = createState(false);
   assert.equal(shouldAnimate(state, true), true);
   assert.equal(shouldAnimate(state, false), false);
   assert.equal(shouldAnimate(navigate(state, 'about'), true), false);
