@@ -12,9 +12,9 @@ Two interactive portfolio experiences built around a Japanese zen-garden theme.
 - [Original illustrated garden](https://thanasorn-portfolio-study.mlbs-9651.chatgpt.site/)
 - [Interactive 3D garden](https://thanasorn-zen-garden-3d.mlbs-9651.chatgpt.site/)
 
-## What I'm learning
+## What I'm interested in
 
-Visual, interactive notes on the topics I'm exploring — software engineering, neural nets, compression and information theory, quantum computing, electronic circuits, EM waves and math infographics:
+Visual, interactive notes on the topics I'm interested in — software engineering, neural nets, compression and information theory, quantum computing, electronic circuits, EM waves and math infographics:
 
 - [Learning notes site](https://senter44.github.io/learning-notes/) · [source](https://github.com/Senter44/learning-notes)
 
