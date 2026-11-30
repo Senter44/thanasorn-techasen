@@ -121,16 +121,48 @@ dialog.addEventListener('close', () => {
   opener?.focus({preventScroll:true});
   syncMotion();
 });
-for (const [id, view] of [['map-view','map'], ['list-view','list']]) {
+const VIEW_BUTTONS = [['picture-view','picture'], ['map-view','map'], ['list-view','list']];
+for (const [id, view] of VIEW_BUTTONS) {
   $(`#${id}`).addEventListener('click', () => {
     state = setView(state, view);
-    $('#garden-layout').hidden = view !== 'map';
+    $('#garden-layout').hidden = view === 'list';
     $('#quick-view').hidden = view !== 'list';
-    $('#map-view').setAttribute('aria-pressed', String(view === 'map'));
-    $('#list-view').setAttribute('aria-pressed', String(view === 'list'));
+    gardenMap.classList.toggle('picture-mode', view === 'picture');
+    for (const [buttonId, buttonView] of VIEW_BUTTONS) $(`#${buttonId}`).setAttribute('aria-pressed', String(view === buttonView));
+    if (view === 'map') loadGarden();
+    positionPictureSpots();
     syncMotion();
   });
 }
+/* Landmark positions on zen-map-v1.png (1536 × 1024), in image pixels. */
+const MAP_ART_SIZE = {width:1536, height:1024};
+const PICTURE_SPOTS = {
+  toolkit: [520, 270],     // the pavilion deck
+  projects: [1110, 250],   // the rock island
+  experience: [770, 600],  // the stepping stones
+  about: [430, 660],       // the moss clearing
+  contact: [1330, 650],    // the pond
+};
+const SPOT_MARGIN = 28;
+function positionPictureSpots() {
+  if (!gardenMap.classList.contains('picture-mode')) return;
+  const width = gardenMap.clientWidth, height = gardenMap.clientHeight;
+  if (!width || !height) return;
+  // Mirror object-fit: cover so each marker stays on its landmark at any size.
+  const scale = Math.max(width / MAP_ART_SIZE.width, height / MAP_ART_SIZE.height);
+  const offsetX = (width - MAP_ART_SIZE.width * scale) / 2;
+  const offsetY = (height - MAP_ART_SIZE.height * scale) / 2;
+  const clamp = (value, max) => Math.min(Math.max(value, SPOT_MARGIN), max - SPOT_MARGIN);
+  for (const spot of gardenMap.querySelectorAll('.place')) {
+    const [x, y] = PICTURE_SPOTS[spot.dataset.open] ?? [];
+    if (x === undefined) continue;
+    spot.style.left = `${clamp(offsetX + x * scale, width)}px`;
+    spot.style.top = `${clamp(offsetY + y * scale, height)}px`;
+    spot.style.visibility = '';
+  }
+}
+new ResizeObserver(positionPictureSpots).observe(gardenMap);
+positionPictureSpots();
 document.querySelectorAll('[data-project]').forEach(button => {
   button.addEventListener('click', () => {
     document.querySelectorAll('[data-project]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
@@ -165,15 +197,21 @@ function showSceneError(error) {
   $('#scene-status').textContent = localized(sceneFailureMessage);
   console.error('Garden rendering failed:', error);
 }
-gardenMap.classList.add('scene-loading');
-import('./scene.js?v=35').then(async ({createGarden}) => {
-  garden = await createGarden({canvas:$('#garden-canvas'),container:gardenMap,onSelect:place=>openPlace(place,document.querySelector(`.place[data-open="${place}"]`)),onError:showSceneError});
-  gardenMap.classList.remove('scene-loading');
-  gardenMap.classList.add('scene-ready');
-  syncGardenTime();
-  $('#scene-status').hidden = true;
-  syncMotion();
-}).catch(showSceneError);
+let gardenRequested = false;
+/* The 3D scene is heavy, so it loads only when the visitor asks for it. */
+function loadGarden() {
+  if (gardenRequested) return;
+  gardenRequested = true;
+  gardenMap.classList.add('scene-loading');
+  import('./scene.js?v=35').then(async ({createGarden}) => {
+    garden = await createGarden({canvas:$('#garden-canvas'),container:gardenMap,onSelect:place=>openPlace(place,document.querySelector(`.place[data-open="${place}"]`)),onError:showSceneError});
+    gardenMap.classList.remove('scene-loading');
+    gardenMap.classList.add('scene-ready');
+    syncGardenTime();
+    $('#scene-status').hidden = true;
+    syncMotion();
+  }).catch(showSceneError);
+}
 window.addEventListener('pagehide', event => {
   if (event.persisted) garden?.setActive(false);
   else garden?.dispose();
