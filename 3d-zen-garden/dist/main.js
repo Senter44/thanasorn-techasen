@@ -1,6 +1,6 @@
 import {createState, navigate, setView, toggleMotion, shouldAnimate, toggleGardenTime} from './garden-state.mjs?v=1';
 import {resolveTheme, toggleTheme, themeButtonLabel} from './theme-state.mjs?v=1';
-import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=7';
+import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=8';
 const $ = selector => document.querySelector(selector);
 const languageSelect = $('#language-select');
 let language = resolveLanguage(document.documentElement.lang, navigator.language);
@@ -130,6 +130,10 @@ for (const [id, view] of [['map-view','map'], ['list-view','list']]) {
     $('#list-view').setAttribute('aria-pressed', String(view === 'list'));
     syncMotion();
   });
+}
+// Once someone drags, scrolls or uses the keys on the garden, the drag hint has done its job.
+for (const type of ['pointerdown', 'wheel', 'keydown']) {
+  $('#garden-canvas').addEventListener(type, () => gardenMap.classList.add('has-explored'), {once: true, passive: true});
 }
 document.querySelectorAll('[data-project]').forEach(button => {
   button.addEventListener('click', () => {

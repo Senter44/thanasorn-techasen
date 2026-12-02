@@ -233,7 +233,7 @@ test('cache-busting: no module loads under two URLs and the changed modules carr
   assert.deepEqual(versionOf('pond-response.mjs'), ['?v=6']);
   assert.deepEqual(versionOf('particle-water.mjs'), ['?v=9']);
   assert.deepEqual(versionOf('camera-pose.mjs'), ['?v=2']);
-  assert.match(source('index.html'), /main\.js\?v=three-52/);
+  assert.match(source('index.html'), /main\.js\?v=three-53/);
 });
 
 test('literal strings other tests and tooling search for are preserved', () => {

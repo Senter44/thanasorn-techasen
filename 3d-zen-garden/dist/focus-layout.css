@@ -1,0 +1,127 @@
+/* Focused layout: the garden fills the first screen. A slim header carries the links,
+   language, view and theme; the title and the destinations sit on the garden itself. */
+:root { --header-h: 64px; --stage-gap: 14px; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+.site-header { min-height: var(--header-h); padding: 10px 2.5%; flex-wrap: wrap; row-gap: 8px; }
+.monogram { font-size: 38px; }
+.header-actions { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: flex-end; }
+.header-links { display: flex; align-items: center; gap: 20px; }
+.header-links a,
+.header-links .quiet-button { font-size: 14px; padding: 4px 0; border-bottom: 1px solid currentColor; background: none; }
+.header-links a:hover { color: #67734d; }
+.header-controls { display: flex; align-items: center; gap: 10px; }
+
+/* Language: a compact select whose label stays for screen readers. */
+.header-controls .language-switch { flex-direction: row; align-items: center; }
+.header-controls .language-switch label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.header-controls .language-field { min-width: 0; }
+.header-controls .language-field select { min-height: 34px; padding: 5px 30px 5px 12px; border-radius: 20px; font-size: 13px; }
+.header-controls .view-switch { padding: 3px; }
+.header-controls .view-switch button { padding: 5px 13px; font-size: 13px; }
+
+/* ── Stage ──────────────────────────────────────────────────────────── */
+main { max-width: none; padding: var(--stage-gap) 2.5% 0; }
+.garden-layout {
+  position: relative;
+  margin: 0 auto;
+  /* Wider than about 2.1 : 1 shows the table's sides, so the frame stops there. */
+  max-width: calc((100svh - var(--header-h) - 2 * var(--stage-gap)) * 2.1);
+}
+.garden-map { height: max(480px, calc(100svh - var(--header-h) - 2 * var(--stage-gap))); }
+
+/* Title on the garden, top left; the day / night toggle moves to the top right. */
+.garden-title {
+  position: absolute; top: 16px; left: 20px; z-index: 6;
+  padding: 10px 16px 12px; border-radius: 10px;
+  background: #f4f1e5d9; color: #263d31; box-shadow: 0 6px 20px #24351e1a;
+  pointer-events: none;
+}
+.garden-title .eyebrow { font-size: 10px; letter-spacing: 1.6px; color: #6d7a60; margin-bottom: 2px; }
+.garden-title h1 { font-size: clamp(24px, 1.2rem + 1vw, 34px); color: #263d31; }
+.garden-title h1 em,
+[data-theme='dark'] .garden-title h1 em { color: #67734d; }
+[data-theme='dark'] .garden-title .eyebrow { color: #6d7a60; }
+.garden-layout:has(.garden-map[data-time-of-day='night']) .garden-title { background: #172b36e0; color: #e5eddf; }
+.garden-layout:has(.garden-map[data-time-of-day='night']) .garden-title h1 { color: #e5eddf; }
+.garden-layout:has(.garden-map[data-time-of-day='night']) .garden-title h1 em { color: #c6daac; }
+.garden-layout:has(.garden-map[data-time-of-day='night']) .garden-title .eyebrow { color: #b4c9ae; }
+.garden-time-control { left: auto; right: 18px; }
+
+/* The drag hint moves to the top centre and leaves once someone has looked around. */
+.scene-controls { top: 0; align-items: flex-end; }
+.scene-controls > .scene-hint {
+  position: absolute; left: 50%; top: 16px;
+  transform: translateX(-50%); margin: 0; transition: opacity .4s;
+}
+.garden-map.has-explored .scene-hint { opacity: 0; visibility: hidden; }
+
+/* Destinations: a bar along the garden's bottom edge, beside Reset and Pause. */
+.garden-layout .destination-nav {
+  position: absolute; left: 18px; bottom: 16px; z-index: 4;
+  display: flex; gap: 6px; padding: 0; flex-wrap: wrap; justify-content: flex-start;
+  max-width: calc(100% - 330px);
+}
+.garden-layout .destination-nav button,
+[data-theme='dark'] .garden-layout .destination-nav button {
+  min-height: 44px; padding: 10px 15px; border: 1px solid #b4bda4; border-radius: 999px;
+  background: #f7f4e8ef; color: #263d31; font-size: 14px; white-space: nowrap;
+}
+.garden-layout .destination-nav button:hover,
+[data-theme='dark'] .garden-layout .destination-nav button:hover { background: #e3eacf; border-color: #8fa27d; }
+.garden-layout .destination-nav span,
+[data-theme='dark'] .garden-layout .destination-nav span { color: #7d876c; }
+
+/* Below the fold: caption and footer. */
+.garden-caption { padding: 26px 0 6px; }
+
+/* ── Narrower screens ───────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .garden-layout .destination-nav { position: static; max-width: none; justify-content: center; padding: 12px; background: #e9ece0; }
+  [data-theme='dark'] .garden-layout .destination-nav { background: #1b2a22; }
+}
+
+@media (max-width: 800px) {
+  :root { --header-h: 108px; }
+  .header-actions { width: 100%; justify-content: space-between; gap: 10px; }
+  .header-links { gap: 14px; }
+  .header-links a, .header-links .quiet-button { font-size: 13px; }
+  /* Portrait screens: the garden is wider than tall, so a tall frame only adds empty sky. */
+  .garden-map { height: max(400px, min(56svh, 520px)); }
+  .garden-title { top: 10px; left: 10px; padding: 7px 11px 9px; }
+  .garden-title .eyebrow { display: none; }
+  .garden-time-control { right: 10px; top: 10px; }
+  .scene-controls > .scene-hint { display: none; }
+}
+
+@media (max-width: 520px) {
+  .header-controls .view-switch button { padding: 5px 9px; }
+  .garden-title h1 { font-size: 21px; }
+  html[lang='th'] .garden-title h1 { font-size: 20px; }
+}
+
+html[lang='th'] .garden-title h1 { font-size: clamp(22px, 1rem + 1vw, 30px); }
+html[lang='th'] .garden-title h1 em { display: inline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-controls > .scene-hint { transition: none; }
+}
+
+/* View controls are utilities, not destinations: smaller, borderless and see-through,
+   with an icon, so the five topic buttons read first. */
+.scene-controls .garden-actions { gap: 4px; }
+.scene-controls .garden-actions button,
+[data-theme='dark'] .scene-controls .garden-actions button {
+  min-height: 36px; padding: 6px 12px; border: 0; border-radius: 999px;
+  background: #f4f1e566; color: #4d5c45; font-size: 12px;
+  backdrop-filter: blur(4px);
+}
+.scene-controls .garden-actions button:hover,
+[data-theme='dark'] .scene-controls .garden-actions button:hover { background: #f4f1e5cc; color: #263d31; }
+#reset-view::before { content: '↺'; margin-right: 6px; font-size: 13px; }
+#garden-motion::before { content: '❚❚'; margin-right: 6px; font-size: 9px; letter-spacing: -1px; }
+#garden-motion[aria-pressed='true']::before { content: '▶'; font-size: 10px; letter-spacing: 0; }
+.garden-map[data-time-of-day='night'] .scene-controls .garden-actions button { background: #172b3666; color: #d6e2d2; }
+.garden-map[data-time-of-day='night'] .scene-controls .garden-actions button:hover { background: #172b36cc; color: #f1f6ee; }

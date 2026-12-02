@@ -35,7 +35,7 @@ test('language dropdown offers English and Thai with an accessible label', () =>
   assert.match(html, /src="\.\/language-init\.js\?v=1"/);
   assert.match(html, /href="\.\/language\.css\?v=7"/);
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
-  assert.match(main, /i18n\.mjs\?v=7/);
+  assert.match(main, /i18n\.mjs\?v=8/);
   assert.match(main, /applyLanguage\(languageSelect\.value\)/);
 });
 test('language choices remain outside the 3D garden and before view controls', () => {
@@ -136,7 +136,7 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   assert.match(diorama, /detail-layout\.mjs\?v=7/);
   assert.match(main, /scene\.js\?v=38/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-52/);
+  assert.match(html, /main\.js\?v=three-53/);
 });
 
 test('the garden no longer installs or animates tree wind',()=>{
@@ -156,15 +156,27 @@ test('high-detail preview keeps its photographic stone maps local and web-sized'
     assert.equal(bytes[1], 0xd8);
   }
 });
-test('interests and CV live in a side rail, and the footer no longer links the original garden', () => {
-  const rail = html.match(/<aside class="side-rail"[^>]*>([\s\S]*?)<\/aside>/);
-  assert.ok(rail, 'side rail exists');
-  assert.match(rail[1], /href="https:\/\/senter44\.github\.io\/learning-notes\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
-  assert.match(rail[1], /href="\.\/assets\/thanasorn-techasen-cv\.pdf" download/);
+test('the header carries interests, CV, contact, language, view and theme; the old side rail and heading row are gone', () => {
+  const header = html.match(/<header class="site-header">([\s\S]*?)<\/header>/)[1];
+  assert.match(header, /href="https:\/\/senter44\.github\.io\/learning-notes\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.match(header, /href="\.\/assets\/thanasorn-techasen-cv\.pdf" download/);
+  assert.match(header, /data-open="contact"/);
+  for (const id of ['language-select', 'map-view', 'list-view', 'theme-toggle']) assert.match(header, new RegExp(`id="${id}"`));
+  assert.doesNotMatch(html, /class="side-rail"|side-rail\.css|class="garden-heading"/);
   const footer = html.match(/<footer class="site-footer">([\s\S]*?)<\/footer>/)[1];
   assert.doesNotMatch(footer, /original garden|chatgpt\.site|learning-notes|cv\.pdf/);
-  assert.match(html, /<link rel="stylesheet" href="\.\/side-rail\.css\?v=1">/);
-  assert.ok(existsSync(new URL('../dist/side-rail.css', import.meta.url)));
+});
+test('the garden fills the first screen, carrying its title and the destination bar', () => {
+  const layout = html.slice(html.indexOf('class="garden-layout"'), html.indexOf('id="fluid-status"'));
+  assert.match(layout, /<div class="garden-title">[\s\S]*?<h1>A garden of <em>possibilities\.<\/em><\/h1><\/div>/);
+  assert.match(layout, /<nav id="destinations"/);
+  assert.ok(layout.indexOf('<nav id="destinations"') > layout.indexOf('</section>'), 'destinations stay outside the 3D map section');
+  assert.match(html, /<link rel="stylesheet" href="\.\/focus-layout\.css\?v=2">/);
+  const css = readFileSync(new URL('../dist/focus-layout.css', import.meta.url), 'utf8');
+  assert.match(css, /\.garden-map\s*\{\s*height:\s*max\(480px,\s*calc\(100svh/);
+  assert.match(css, /\.garden-map\.has-explored \.scene-hint/);
+  const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
+  assert.match(main, /classList\.add\('has-explored'\)/);
 });
 test('every reading panel opens with a garden picture', () => {
   for (const place of ['projects','experience','about','toolkit','contact']) {
@@ -197,4 +209,15 @@ test('AI tools have their own tab, naming the second brain, and the toolkit list
   assert.doesNotMatch(practice, /What I have built/, 'the AI list lives only in the AI tab');
   const toolkit = html.slice(html.indexOf('data-panel="toolkit"'), html.indexOf('data-panel="contact"'));
   for (const skill of ['Codex', 'ACP', 'Owner agents', 'Second brain', 'Builder / reviewer loops']) assert.match(toolkit, new RegExp(`<span>${skill}</span>`));
+});
+test('main.js parses as a module (no duplicate top-level declarations)', async () => {
+  const {spawnSync} = await import('node:child_process');
+  const file = new URL('../dist/main.js', import.meta.url);
+  const result = spawnSync(process.execPath, ['--check', '--input-type=module'], {input: readFileSync(file, 'utf8'), encoding: 'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});
+test('reset and pause are styled as quiet utilities, below the topic buttons', () => {
+  const css = readFileSync(new URL('../dist/focus-layout.css', import.meta.url), 'utf8');
+  assert.match(css, /\.scene-controls \.garden-actions button,[^{]*\{[^}]*border:\s*0[^}]*font-size:\s*12px/s);
+  assert.match(css, /#garden-motion\[aria-pressed='true'\]::before/);
 });
