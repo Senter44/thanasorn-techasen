@@ -184,7 +184,7 @@ test('every reading panel opens with a garden picture', () => {
     const head = html.slice(start, html.indexOf('class="panel-intro"', start));
     assert.match(head, new RegExp(`<div class="${place === 'about' || place === 'contact' ? place : 'panel'}-garden[^"]*" aria-hidden="true"></div>`), `${place} has a picture`);
   }
-  assert.match(html, /<link rel="stylesheet" href="\.\/panel-pictures\.css\?v=1">/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/panel-pictures\.css\?v=2">/);
   const css = readFileSync(new URL('../dist/panel-pictures.css', import.meta.url), 'utf8');
   for (const name of ['rocks','path','pavilion']) assert.match(css, new RegExp(`\.panel-garden-${name}`));
 });
@@ -220,4 +220,12 @@ test('reset and pause are styled as quiet utilities, below the topic buttons', (
   const css = readFileSync(new URL('../dist/focus-layout.css', import.meta.url), 'utf8');
   assert.match(css, /\.scene-controls \.garden-actions button,[^{]*\{[^}]*border:\s*0[^}]*font-size:\s*12px/s);
   assert.match(css, /#garden-motion\[aria-pressed='true'\]::before/);
+});
+test('the work panel zooms in on the rocks, and about shows the lawn with its shishi-odoshi', () => {
+  const css = readFileSync(new URL('../dist/panel-pictures.css', import.meta.url), 'utf8');
+  assert.match(css, /\.panel-garden-rocks\s*\{[^}]*background-size:\s*240%/);
+  assert.match(css, /\.about-garden\s*\{[^}]*about-shishi\.jpg/);
+  const bytes = readFileSync(new URL('../dist/assets/about-shishi.jpg', import.meta.url));
+  assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff', 'a real JPEG');
+  assert.ok(bytes.length < 400_000, 'web-sized');
 });

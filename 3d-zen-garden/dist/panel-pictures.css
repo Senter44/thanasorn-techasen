@@ -6,9 +6,13 @@
   background: url('./assets/zen-map-v1.png') 50% 50% / 160%;
 }
 
-.panel-garden-rocks { background-position: 88% 25%; }
+/* Zoomed in on the rock island so the stones fill the strip. */
+.panel-garden-rocks { background-size: 240%; background-position: 93% 21%; }
 .panel-garden-path { background-position: 48% 56%; }
 .panel-garden-pavilion { background-position: 27% 18%; }
+
+/* About: the illustrated moss lawn with its shishi-odoshi (an image edit of the same garden picture). */
+.about-garden { background: url('./assets/about-shishi.jpg') 46% 50% / cover; }
 
 @media (max-width: 520px) {
   .panel-garden { margin-inline: -22px; }
