@@ -310,6 +310,8 @@ const thai = {
   'Electrostatics to antennas, waveguides and optics.': 'ตั้งแต่ไฟฟ้าสถิตถึงสายอากาศ ท่อนำคลื่น และทัศนศาสตร์',
   'Fourier, Laplace & stochastic': 'Fourier, Laplace และ stochastic',
   'Visual field guides to the maths behind signals.': 'คู่มือภาพของคณิตศาสตร์เบื้องหลังสัญญาณ',
+  'Bitcoin security': 'ความปลอดภัยของ Bitcoin',
+  'One page, from elliptic curves to signatures and the quantum question (in Thai).': '1 หน้า ตั้งแต่ elliptic curve ถึงลายเซ็นดิจิทัล และคำถามเรื่องควอนตัม',
   'How these are made': 'โน้ตเหล่านี้ทำอย่างไร',
   'I build each route with AI agents (Claude and Codex) from the courses and books I follow, then review the pages myself. Mistakes we find are fixed and logged, such as a data-model correction in the system-design labs and a KL-divergence fix in the compression series.': 'ฉันสร้างแต่ละเส้นทางร่วมกับเอเจนต์ AI (Claude และ Codex) จากคอร์สและหนังสือที่ฉันเรียน แล้วรีวิวแต่ละหน้าด้วยตัวเอง ข้อผิดพลาดที่พบจะถูกแก้และบันทึกไว้ เช่น การแก้ data model ในแล็บ system design และการแก้เรื่อง KL divergence ในชุดเรื่องการบีบอัด',
   'These are study notes, not claims of professional expertise.': 'นี่คือโน้ตการเรียน ไม่ได้อ้างว่าเป็นความเชี่ยวชาญระดับมืออาชีพ',

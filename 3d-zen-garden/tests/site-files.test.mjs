@@ -245,7 +245,8 @@ test('the learning panel links every route and labels it as study', () => {
   const start = html.indexOf('data-panel="learning"');
   const panel = html.slice(start, html.indexOf('data-panel="contact"'));
   const links = [...panel.matchAll(/<a (?:class="[^"]*" )?href="(https:\/\/senter44\.github\.io\/learning-notes\/[^"]*)" target="_blank" rel="noopener noreferrer">/g)];
-  assert.equal(links.length, 8, 'seven routes plus the "open all" link');
-  assert.equal((panel.match(/<small>study<\/small>/g) ?? []).length, 7);
+  assert.equal(links.length, 9, 'eight routes plus the "open all" link');
+  assert.equal((panel.match(/<small>study<\/small>/g) ?? []).length, 8);
+  assert.ok(links.some(([, href]) => href.endsWith('/bitcoin-ecc-explainer.html')), 'links the Bitcoin explainer');
   assert.match(html, /<button class="place lanterns" type="button" data-open="learning"/);
 });

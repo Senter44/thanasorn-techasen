@@ -41,6 +41,7 @@ test('the fuller panel text has Thai copy too', () => {
     'RF internship', 'Ship', 'Pipelines, local stacks and release checks.',
     'Senior project: a smartphone ECG and heart-rate analysis system.',
     'Today I own TypeScript microservices end to end: API design, AWS CDK infrastructure and multi-stage CI/CD, for e-commerce checkout, payment integrations and a global CMS.',
+    'Bitcoin security', 'One page, from elliptic curves to signatures and the quantum question (in Thai).',
   ]) assert.match(translateText(source, 'th'), /[ก-๙]/u, source);
 });
 
