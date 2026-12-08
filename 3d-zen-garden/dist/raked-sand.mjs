@@ -1,4 +1,4 @@
-import {stationAnchors} from './station-layout.mjs?v=4';
+import {stationAnchors} from './station-layout.mjs?v=6';
 import {waterwayEllipse, gardenPondEllipse} from './connected-waterway.mjs?v=9';
 
 // Tuned visually: change these, not the shader text.

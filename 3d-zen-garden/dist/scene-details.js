@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {sampleSurface, rockRelief} from './surface-pattern.mjs';
-import {stationAnchors} from './station-layout.mjs?v=4';
+import {stationAnchors} from './station-layout.mjs?v=6';
 import {journeyStones, isInsideJourneyStone, JOURNEY_STONE_CENTER_Y, JOURNEY_STONE_HALF_HEIGHT} from './journey-route.mjs?v=2';
 
 // The Blender export merges the original nine stepping stones into this one mesh;

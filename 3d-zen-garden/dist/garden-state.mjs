@@ -1,4 +1,4 @@
-const places = new Set(['projects', 'experience', 'about', 'toolkit', 'contact']);
+const places = new Set(['projects', 'experience', 'about', 'toolkit', 'contact', 'learning']);
 export function createState(reducedMotion = false) {
   return {place:null, view:'map', paused:reducedMotion};
 }

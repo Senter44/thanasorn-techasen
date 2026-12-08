@@ -221,19 +221,19 @@ test('cache-busting: no module loads under two URLs and the changed modules carr
   const doubled = [...urls].filter(([, versions]) => versions.size > 1).map(([path, versions]) => `${path}: ${[...versions]}`);
   assert.deepEqual(doubled, []);
   const versionOf = name => [...(([...urls].find(([path]) => path.endsWith(`/${name}`)) ?? [])[1] ?? [])];
-  assert.deepEqual(versionOf('station-layout.mjs'), ['?v=4']);
+  assert.deepEqual(versionOf('station-layout.mjs'), ['?v=6']);
   assert.deepEqual(versionOf('journey-route.mjs'), ['?v=2']);
   assert.deepEqual(versionOf('detail-layout.mjs'), ['?v=7']);
   assert.deepEqual(versionOf('detail-diorama.js'), ['?v=8']);
-  assert.deepEqual(versionOf('focus-details.js'), ['?v=8']);
+  assert.deepEqual(versionOf('focus-details.js'), ['?v=9']);
   assert.deepEqual(versionOf('scene-details.js'), ['?v=9']);
-  assert.deepEqual(versionOf('scene.js'), ['?v=38']);
+  assert.deepEqual(versionOf('scene.js'), ['?v=40']);
   assert.deepEqual(versionOf('raked-sand.mjs'), ['?v=3']);
   assert.deepEqual(versionOf('connected-waterway.mjs'), ['?v=9']);
   assert.deepEqual(versionOf('pond-response.mjs'), ['?v=6']);
   assert.deepEqual(versionOf('particle-water.mjs'), ['?v=9']);
   assert.deepEqual(versionOf('camera-pose.mjs'), ['?v=2']);
-  assert.match(source('index.html'), /main\.js\?v=three-53/);
+  assert.match(source('index.html'), /main\.js\?v=three-55/);
 });
 
 test('literal strings other tests and tooling search for are preserved', () => {

@@ -58,7 +58,7 @@ test('station landscaping stays at the authored landmarks', () => {
 test('the live scene keeps the fountain on the lawn and uses the shared anchors', () => {
   const scene = readFileSync(new URL('../dist/scene.js', import.meta.url), 'utf8');
   const details = readFileSync(new URL('../dist/scene-details.js', import.meta.url), 'utf8');
-  assert.match(scene, /station-layout\.mjs\?v=4/);
+  assert.match(scene, /station-layout\.mjs\?v=6/);
   assert.doesNotMatch(scene, /swapGardenStations/);
   assert.match(scene, /Object\.entries\(stationAnchors\)/);
   assert.match(scene, /fountain\.name\s*=\s*'AboutFountain'/);

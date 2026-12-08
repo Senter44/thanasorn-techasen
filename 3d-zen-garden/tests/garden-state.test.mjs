@@ -7,7 +7,7 @@ test('garden opens with no panel and respects reduced motion', () => {
   assert.equal(createState(true).paused, true);
 });
 test('every destination opens and closes without losing view or motion', () => {
-  for (const place of ['projects','experience','about','toolkit','contact']) {
+  for (const place of ['projects','experience','about','toolkit','contact','learning']) {
     const initial = createState(true);
     const selected = navigate(initial, place);
     assert.equal(selected.place, place);

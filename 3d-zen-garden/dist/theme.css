@@ -122,3 +122,6 @@
     border-color: #506e50;
   }
 }
+[data-theme='dark'] .case-decision,
+[data-theme='dark'] .learning-routes small { background: #24372c; color: #d6e3d0; }
+[data-theme='dark'] .quick-cases button:hover { background: #24372c; }

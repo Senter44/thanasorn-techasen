@@ -144,6 +144,8 @@ export function addFocusDetails(scene) {
   cylinder(pavilion,stone,lanternX,.69,lanternZ,.27,.08,4);
   const lanternGlow = new THREE.Mesh(new THREE.BoxGeometry(.13,.15,.13),new THREE.MeshBasicMaterial({color: 0xc9ad73}));
   lanternGlow.position.set(lanternX,.54,lanternZ); pavilion.add(lanternGlow);
+  // The four lantern parts and its glow open station 06 (scene.js picks them by name).
+  for (const part of pavilion.children.slice(-5)) part.name = 'PavilionStoneLantern';
   scene.add(pavilion);
 
   // 05: reeds, a quiet flower and fine water rings enrich the pond without hiding it.

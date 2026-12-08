@@ -3,14 +3,14 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {fountainCycle,limitPixelRatio,pickDestination,createTapTracker} from './garden-math.mjs?v=2';
 import {detailGardenSurfaces,detailPondWater,addGroundDetails,replaceJourneyStones} from './scene-details.js?v=9';
-import {addFocusDetails} from './focus-details.js?v=8';
+import {addFocusDetails} from './focus-details.js?v=9';
 import {addDetailedDiorama} from './detail-diorama.js?v=8';
 import {replaceProjectStones} from './project-stones.mjs?v=3';
 import {applyStackStonePatterns} from './stack-stone-materials.mjs?v=2';
 import {createGardenLighting} from './garden-lighting.mjs?v=2';
 import {addCornerLanterns} from './corner-lanterns.mjs?v=3';
 import {defaultCameraPose} from './camera-pose.mjs?v=2';
-import {stationAnchors} from './station-layout.mjs?v=4';
+import {stationAnchors} from './station-layout.mjs?v=6';
 import {addConnectedWaterway,waterwayHeight} from './connected-waterway.mjs?v=9';
 import {faceBambooTowardCamera,settleBambooRig,scaleBambooAboutAxle,FOUNTAIN_SCALE,FOUNTAIN_LIFT} from './bamboo-orientation.mjs?v=4';
 import {createParticleWater} from './particle-water.mjs?v=9';
@@ -84,7 +84,11 @@ export async function createGarden({canvas,container,onSelect,onError}) {
   addGroundDetails(scene);
   addFocusDetails(scene);
   addDetailedDiorama(scene);
-  addCornerLanterns(scene);
+  // The stone lantern by the pavilion steps, the pavilion's paper lanterns and the corner stone lanterns all open station 06 (learning).
+  const markLearning=object=>{if(object.isMesh){object.userData.destination='learning';selectable.push(object);}};
+  scene.getObjectByName('Focus04_Pavilion')?.traverse(object=>{if(object.name==='PavilionStoneLantern')markLearning(object);});
+  scene.getObjectByName('DetailedPavilionJoinery')?.traverse(object=>{if(object.name.startsWith('Lantern'))markLearning(object);});
+  addCornerLanterns(scene).traverse(markLearning);
   const lighting=createGardenLighting({scene,renderer,hemisphere,sunlight,fillLight,shadowMaterial:shadowFloor.material});
   const pond=garden.scene.getObjectByName('PondWater');
   if(pond?.isMesh){

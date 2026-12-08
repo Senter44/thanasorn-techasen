@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
 test('every garden destination has matching readable content', () => {
-  for (const place of ['projects','experience','about','toolkit','contact']) {
+  for (const place of ['projects','experience','about','toolkit','contact','learning']) {
     assert.match(html, new RegExp(`data-open="${place}"`));
     assert.match(html, new RegExp(`data-panel="${place}"`));
   }
@@ -23,7 +23,7 @@ test('CV and contact stay available without map discovery', () => {
 test('light and dark modes are available without changing the 3D scene', () => {
   assert.match(html, /id="theme-toggle"/);
   assert.match(html, /src="\.\/theme-init\.js\?v=1"/);
-  assert.match(html, /href="\.\/theme\.css\?v=1"/);
+  assert.match(html, /href="\.\/theme\.css\?v=2"/);
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
   assert.match(main, /theme-state\.mjs/);
 });
@@ -35,7 +35,7 @@ test('language dropdown offers English and Thai with an accessible label', () =>
   assert.match(html, /src="\.\/language-init\.js\?v=1"/);
   assert.match(html, /href="\.\/language\.css\?v=7"/);
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
-  assert.match(main, /i18n\.mjs\?v=8/);
+  assert.match(main, /i18n\.mjs\?v=9/);
   assert.match(main, /applyLanguage\(languageSelect\.value\)/);
 });
 test('language choices remain outside the 3D garden and before view controls', () => {
@@ -52,11 +52,11 @@ test('garden text labels appear only for hover or keyboard focus', () => {
   assert.match(css, /@media\s*\(hover:\s*none\)/);
   assert.match(html, /three-garden\.css\?v=23/);
 });
-test('five destinations remain available outside the garden', () => {
+test('six destinations remain available outside the garden', () => {
   const menu = html.match(/<nav id="destinations"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(menu);
   const buttons = [...menu.matchAll(/<button data-open="([^"]+)">/g)];
-  assert.deepEqual(buttons.map(([, place]) => place), ['projects', 'experience', 'about', 'toolkit', 'contact']);
+  assert.deepEqual(buttons.map(([, place]) => place), ['projects', 'experience', 'about', 'toolkit', 'contact', 'learning']);
 });
 test('Yin–Yang reference artwork is available as a local image asset', () => {
   const sceneCss = readFileSync(new URL('../dist/three-garden.css', import.meta.url), 'utf8');
@@ -131,12 +131,12 @@ test('changed scene detail modules use revisioned URLs for returning visitors', 
   const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
   const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   assert.match(scene, /scene-details\.js\?v=9/);
-  assert.match(scene, /focus-details\.js\?v=8/);
+  assert.match(scene, /focus-details\.js\?v=9/);
   assert.match(scene, /detail-diorama\.js\?v=8/);
   assert.match(diorama, /detail-layout\.mjs\?v=7/);
-  assert.match(main, /scene\.js\?v=38/);
+  assert.match(main, /scene\.js\?v=40/);
   assert.doesNotMatch(scene, /wind-leaves\.mjs/);
-  assert.match(html, /main\.js\?v=three-53/);
+  assert.match(html, /main\.js\?v=three-55/);
 });
 
 test('the garden no longer installs or animates tree wind',()=>{
@@ -179,14 +179,14 @@ test('the garden fills the first screen, carrying its title and the destination 
   assert.match(main, /classList\.add\('has-explored'\)/);
 });
 test('every reading panel opens with a garden picture', () => {
-  for (const place of ['projects','experience','about','toolkit','contact']) {
+  for (const place of ['projects','experience','about','toolkit','contact','learning']) {
     const start = html.indexOf(`data-panel="${place}"`);
     const head = html.slice(start, html.indexOf('class="panel-intro"', start));
     assert.match(head, new RegExp(`<div class="${place === 'about' || place === 'contact' ? place : 'panel'}-garden[^"]*" aria-hidden="true"></div>`), `${place} has a picture`);
   }
-  assert.match(html, /<link rel="stylesheet" href="\.\/panel-pictures\.css\?v=2">/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/panel-pictures\.css\?v=3">/);
   const css = readFileSync(new URL('../dist/panel-pictures.css', import.meta.url), 'utf8');
-  for (const name of ['rocks','path','pavilion']) assert.match(css, new RegExp(`\.panel-garden-${name}`));
+  for (const name of ['rocks','path','pavilion','lanterns']) assert.match(css, new RegExp(`\.panel-garden-${name}`));
 });
 test('panels carry the fuller CV detail: four toolkit groups, five journey steps, longer contribution lists', () => {
   const toolkit = html.slice(html.indexOf('data-panel="toolkit"'), html.indexOf('data-panel="contact"'));
@@ -194,7 +194,7 @@ test('panels carry the fuller CV detail: four toolkit groups, five journey steps
   for (const skill of ['GitHub Actions', 'LocalStack', 'CloudFront', 'Secrets Manager', 'Express', 'LaunchDarkly']) assert.match(toolkit, new RegExp(`<span>${skill}</span>`));
   const journey = html.slice(html.indexOf('data-panel="experience"'), html.indexOf('data-panel="about"'));
   assert.equal((journey.match(/<details/g) ?? []).length, 5);
-  const platform = html.slice(html.indexOf('data-project-panel="platform"'), html.indexOf('data-project-panel="commerce"'));
+  const platform = html.slice(html.indexOf('data-project-panel="platform"'), html.indexOf('data-project-panel="move"'));
   assert.equal((platform.match(/<li>/g) ?? []).length, 5);
   assert.doesNotMatch(html, /\[X\]/, 'no CV placeholders leak onto the page');
 });
@@ -205,8 +205,8 @@ test('AI tools have their own tab, naming the second brain, and the toolkit list
   assert.match(ai, /Agent Workspace: a local dashboard that connects Claude and Codex through ACP/);
   assert.match(ai, /<li>Second brain: /);
   assert.match(ai, /<span>Second brain<\/span>/);
-  const practice = html.slice(html.indexOf('data-project-panel="practice"'), html.indexOf('data-project-panel="ai"'));
-  assert.doesNotMatch(practice, /What I have built/, 'the AI list lives only in the AI tab');
+  const cases = html.slice(html.indexOf('data-project-panel="move"'), html.indexOf('data-project-panel="ai"'));
+  assert.doesNotMatch(cases, /What I have built/, 'the AI list lives only in the AI tab');
   const toolkit = html.slice(html.indexOf('data-panel="toolkit"'), html.indexOf('data-panel="contact"'));
   for (const skill of ['Codex', 'ACP', 'Owner agents', 'Second brain', 'Builder / reviewer loops']) assert.match(toolkit, new RegExp(`<span>${skill}</span>`));
 });
@@ -228,4 +228,24 @@ test('the work panel zooms in on the rocks, and about shows the lawn with its sh
   const bytes = readFileSync(new URL('../dist/assets/about-shishi.jpg', import.meta.url));
   assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff', 'a real JPEG');
   assert.ok(bytes.length < 400_000, 'web-sized');
+});
+test('the work panel tells three decision stories, each with a chosen and a rejected option', () => {
+  for (const name of ['move', 'cdk', 'queue']) {
+    assert.match(html, new RegExp(`<button data-project="${name}" aria-pressed="false">`));
+    const start = html.indexOf(`data-project-panel="${name}"`);
+    const panel = html.slice(start, html.indexOf('</article>', start));
+    assert.match(panel, /<strong>Chose:<\/strong>/, `${name} names the choice`);
+    assert.match(panel, /<strong>Rejected:<\/strong>/, `${name} names the rejected option`);
+  }
+  for (const name of ['move', 'cdk', 'queue']) assert.match(html, new RegExp(`data-open="projects" data-case="${name}"`), `quick view opens ${name}`);
+  const main = readFileSync(new URL('../dist/main.js', import.meta.url), 'utf8');
+  assert.match(main, /if \(button\.dataset\.case\) selectProject\(button\.dataset\.case\)/);
+});
+test('the learning panel links every route and labels it as study', () => {
+  const start = html.indexOf('data-panel="learning"');
+  const panel = html.slice(start, html.indexOf('data-panel="contact"'));
+  const links = [...panel.matchAll(/<a (?:class="[^"]*" )?href="(https:\/\/senter44\.github\.io\/learning-notes\/[^"]*)" target="_blank" rel="noopener noreferrer">/g)];
+  assert.equal(links.length, 8, 'seven routes plus the "open all" link');
+  assert.equal((panel.match(/<small>study<\/small>/g) ?? []).length, 7);
+  assert.match(html, /<button class="place lanterns" type="button" data-open="learning"/);
 });

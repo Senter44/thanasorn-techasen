@@ -10,4 +10,6 @@ export const stationAnchors = Object.freeze({
   experience: Object.freeze([journeyMainStones[4].x, .25, journeyMainStones[4].z]),
   about: Object.freeze([-4, 2.3, 2.7]),
   contact: Object.freeze([4, .35, 2.45]),
+  // Station 06 sits on the stone lantern by the pavilion steps (focus-details.js).
+  learning: Object.freeze([-1.55, 1.05, -.22]),
 });

@@ -17,3 +17,6 @@
 @media (max-width: 520px) {
   .panel-garden { margin-inline: -22px; }
 }
+
+/* Station 06: the stone lantern beside the pavilion steps. */
+.panel-garden-lanterns { background-size: 300%; background-position: 20% 34%; }

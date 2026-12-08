@@ -1,6 +1,6 @@
-import {createState, navigate, setView, toggleMotion, shouldAnimate, toggleGardenTime} from './garden-state.mjs?v=1';
+import {createState, navigate, setView, toggleMotion, shouldAnimate, toggleGardenTime} from './garden-state.mjs?v=2';
 import {resolveTheme, toggleTheme, themeButtonLabel} from './theme-state.mjs?v=1';
-import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=8';
+import {resolveLanguage, translateText, hasThaiTranslation} from './i18n.mjs?v=9';
 const $ = selector => document.querySelector(selector);
 const languageSelect = $('#language-select');
 let language = resolveLanguage(document.documentElement.lang, navigator.language);
@@ -78,6 +78,7 @@ const places = {
   about: {title:'A curious mind.', location:'03 / THE SHISHI-ODOSHI'},
   toolkit: {title:'My toolkit.', location:'04 / THE PAVILION'},
   contact: {title:'Let’s connect.', location:'05 / BY THE POND'},
+  learning: {title:'Lighting up how things work.', location:'06 / THE LANTERNS'},
 };
 applyLanguage(language);
 languageSelect.addEventListener('change', () => {
@@ -99,7 +100,7 @@ function openPlace(place, trigger) {
   garden?.focus(place, !state.paused && !reducedMotion.matches);
   $('#detail-title').textContent = localized(places[place].title);
   $('#detail-location').textContent = localized(places[place].location);
-  $('#panel-number').textContent = `${Object.keys(places).indexOf(place) + 1} / 5`;
+  $('#panel-number').textContent = `${Object.keys(places).indexOf(place) + 1} / ${Object.keys(places).length}`;
   document.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== place; });
   dialog.showModal();
   document.body.classList.add('reading');
@@ -107,7 +108,16 @@ function openPlace(place, trigger) {
   $('#detail-title').focus({preventScroll:true});
   syncMotion();
 }
-document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openPlace(button.dataset.open, button)));
+function selectProject(name) {
+  const target = document.querySelector(`[data-project="${name}"]`);
+  if (!target) return;
+  document.querySelectorAll('[data-project]').forEach(item => item.setAttribute('aria-pressed', String(item === target)));
+  document.querySelectorAll('[data-project-panel]').forEach(panel => { panel.hidden = panel.dataset.projectPanel !== name; });
+}
+document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.case) selectProject(button.dataset.case);
+  openPlace(button.dataset.open, button);
+}));
 $('#close-detail').addEventListener('click', () => dialog.close());
 $('#return-garden').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', event => {
@@ -135,12 +145,7 @@ for (const [id, view] of [['map-view','map'], ['list-view','list']]) {
 for (const type of ['pointerdown', 'wheel', 'keydown']) {
   $('#garden-canvas').addEventListener(type, () => gardenMap.classList.add('has-explored'), {once: true, passive: true});
 }
-document.querySelectorAll('[data-project]').forEach(button => {
-  button.addEventListener('click', () => {
-    document.querySelectorAll('[data-project]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    document.querySelectorAll('[data-project-panel]').forEach(panel => { panel.hidden = panel.dataset.projectPanel !== button.dataset.project; });
-  });
-});
+document.querySelectorAll('[data-project]').forEach(button => button.addEventListener('click', () => selectProject(button.dataset.project)));
 motionButton.addEventListener('click', () => {state = toggleMotion(state); syncMotion();});
 reducedMotion.addEventListener('change', () => {state = {...state, paused:reducedMotion.matches}; syncMotion();});
 new IntersectionObserver(syncMotion).observe(gardenMap);
@@ -170,7 +175,7 @@ function showSceneError(error) {
   console.error('Garden rendering failed:', error);
 }
 gardenMap.classList.add('scene-loading');
-import('./scene.js?v=38').then(async ({createGarden}) => {
+import('./scene.js?v=40').then(async ({createGarden}) => {
   garden = await createGarden({canvas:$('#garden-canvas'),container:gardenMap,onSelect:place=>openPlace(place,document.querySelector(`.place[data-open="${place}"]`)),onError:showSceneError});
   gardenMap.classList.remove('scene-loading');
   gardenMap.classList.add('scene-ready');
